@@ -17,8 +17,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent          # dafeiyu-vtuber
-PROJECT = ROOT.parent                                   # STS2-AI
+PROJECT = Path(__file__).resolve().parents[3]           # 项目根
+ROOT = PROJECT / 'dafeiyu-vtuber'
 
 # 编译产物（改 C# 后重新构建，只换这个 dll）
 BUILD_DIR = PROJECT / 'STS2-Agent-dafeiyu' / 'STS2AIAgent' / 'bin' / 'Release' / 'net9.0'

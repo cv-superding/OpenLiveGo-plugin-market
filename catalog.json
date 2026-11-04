@@ -13,7 +13,7 @@
         "sdv"
       ],
       "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-sdv.zip",
-      "sha256": "2c30688d5ca2627d0e75faed158975eee9ef4a87bfa5ea60e41bd1730692d1da",
+      "sha256": "1c29e9a0bc726fc0542195ae5da18bf70a8659785b931281a2fa4172b2dd7efb",
       "game": {
         "kind": "sdv",
         "name": "星露谷物语",
@@ -35,7 +35,7 @@
         "mod"
       ],
       "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-sts2.zip",
-      "sha256": "355a12ebda0714da661b8b8cc668ea1d8a0d9933ed4ba8f951f99144cfbdf58d",
+      "sha256": "3e64bd00ab55295c65f8da4cfbe87ca82560cef074432ef87fa1ad67848d1fad",
       "game": {
         "kind": "sts2",
         "name": "杀戮尖塔 2",
@@ -58,7 +58,7 @@
         "互动"
       ],
       "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/hourly-chime.zip",
-      "sha256": "3b2ec491be3461fdbe1e3a9fef7375fa9ddc1f379b67f5ad1cba77eaebb0acdf"
+      "sha256": "60c74f7f43491611f5123b5d42887211c448074d664a15bcfe03ac344d148b3a"
     },
     {
       "id": "keyword-checkin",
@@ -72,7 +72,7 @@
         "弹幕"
       ],
       "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/keyword-checkin.zip",
-      "sha256": "0c8dcfaa9709b7c854d186e49c02387b8723628ba859643f164fb11754046f6b"
+      "sha256": "33a7b81ea7447755eeb3e329f701e946822d8e19cc36d3dea975a630acde6600"
     },
     {
       "id": "persona-deepsea",
@@ -86,7 +86,7 @@
         "语气"
       ],
       "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/persona-deepsea.zip",
-      "sha256": "9c470008a3b71e54cc00755dab8ee92bcf8a7aaa959ffdffdaea7ca018e5b2b9"
+      "sha256": "02937ead411c7547eb86f6252e5f6fab66f7e6ba6ba3dbfac5fc896f1763ebf0"
     },
     {
       "id": "persona-tsundere",
@@ -100,7 +100,7 @@
         "语气"
       ],
       "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/persona-tsundere.zip",
-      "sha256": "a600f73a832ef6f6e39f48e952ba6b068f4b780400aa79c8b548877466a512f9"
+      "sha256": "d42508684a6718f27cca7c3377fadb5807591bc06cec7b00bc57cd70c5f3796c"
     }
   ]
 }
