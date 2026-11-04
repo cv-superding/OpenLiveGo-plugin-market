@@ -12,8 +12,12 @@
         "game",
         "sdv"
       ],
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/games/game-sdv",
+      "license": "",
+      "readme": "# 星露谷物语游戏插件\n\n需要 NagiBridge-Remix Mod。地址必须是 `http://localhost:7842`，不能用 `127.0.0.1`。\n\n插件只轮询 `/state`，把时间、地点、天气等变化变成一句播报，不操作游戏。\n",
       "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-sdv.zip",
-      "sha256": "1c29e9a0bc726fc0542195ae5da18bf70a8659785b931281a2fa4172b2dd7efb",
+      "sha256": "6498a2c7de0226794e98098a6df4e6d3ad9f0dea8980e68faa3164d63eaf9e22",
       "game": {
         "kind": "sdv",
         "name": "星露谷物语",
@@ -34,8 +38,12 @@
         "sts2",
         "mod"
       ],
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/games/game-sts2",
+      "license": "",
+      "readme": "# 杀戮尖塔 2 游戏插件\n\n需要在游戏侧安装 STS2-Agent Mod。主播程序只读 `/health`、`/state`、`/decisions` 和 `/events/stream`，不操作游戏。\n\n安装后，在启动器「插件市场」启用，然后在「游戏」页选择「杀戮尖塔 2」并填写数据地址。\n",
       "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-sts2.zip",
-      "sha256": "3e64bd00ab55295c65f8da4cfbe87ca82560cef074432ef87fa1ad67848d1fad",
+      "sha256": "51850fdb6bcf4d472abc6431744c653eacdbe21c9cd8d6faa68e158832777cf3",
       "game": {
         "kind": "sts2",
         "name": "杀戮尖塔 2",
@@ -57,8 +65,12 @@
         "直播",
         "互动"
       ],
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/general/hourly-chime",
+      "license": "",
+      "readme": "# 整点报时\n\n每小时整点用一句符合当前人设的话提醒时间。\n\n适合长时间直播时增加节奏感，不会打断牌局或弹幕回复。\n",
       "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/hourly-chime.zip",
-      "sha256": "60c74f7f43491611f5123b5d42887211c448074d664a15bcfe03ac344d148b3a"
+      "sha256": "8b4279436d1b7374ce00ab0a19b30a6f598d30cb2b2a0c64777cb40a4c33127f"
     },
     {
       "id": "keyword-checkin",
@@ -71,8 +83,12 @@
         "互动",
         "弹幕"
       ],
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/general/keyword-checkin",
+      "license": "",
+      "readme": "# 关键词打卡\n\n观众发送预设关键词（例如“打卡”）时，按冷却时间回应一句。\n\n关键词和冷却在插件代码里可配置；避免同一观众连续刷屏。\n",
       "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/keyword-checkin.zip",
-      "sha256": "33a7b81ea7447755eeb3e329f701e946822d8e19cc36d3dea975a630acde6600"
+      "sha256": "e2d2c8554c2e94f7b4147c2d0dce885c5302e9d1920527f3ca93e26b78f586cd"
     },
     {
       "id": "persona-deepsea",
@@ -85,8 +101,12 @@
         "人设",
         "语气"
       ],
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/personas/persona-deepsea",
+      "license": "",
+      "readme": "# 深海人设扩展\n\n给大肥鱼追加一段深海电台相关的人设提示词。\n\n与角色卡冲突时以角色卡为准；启用后重启主播程序生效。\n",
       "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/persona-deepsea.zip",
-      "sha256": "02937ead411c7547eb86f6252e5f6fab66f7e6ba6ba3dbfac5fc896f1763ebf0"
+      "sha256": "dc2dd1dbdfa8f02d5ed8b3d6f11f0b8bda96d0763ca88940356e646db0898bbb"
     },
     {
       "id": "persona-tsundere",
@@ -99,8 +119,12 @@
         "人设",
         "语气"
       ],
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/personas/persona-tsundere",
+      "license": "",
+      "readme": "# 傲娇人设扩展\n\n给大肥鱼追加傲娇语气和互动习惯。\n\n与角色卡冲突时以角色卡为准；启用后重启主播程序生效。\n",
       "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/persona-tsundere.zip",
-      "sha256": "d42508684a6718f27cca7c3377fadb5807591bc06cec7b00bc57cd70c5f3796c"
+      "sha256": "2e429d71793f00b97f51103e9ca5f85f8f74c32227a7b685728f4b3c1ba6122c"
     }
   ]
 }

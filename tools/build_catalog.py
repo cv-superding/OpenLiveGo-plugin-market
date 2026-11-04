@@ -30,6 +30,11 @@ def main():
                 if file.is_file() and '__pycache__' not in file.parts:
                     zf.write(file, file.relative_to(folder).as_posix())
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+        readme_file = folder / (manifest.get('readmeFile') or 'README.md')
+        try:
+            readme = readme_file.read_text(encoding='utf-8-sig')[:120000] if readme_file.is_file() else ''
+        except OSError:
+            readme = ''
         entry = {
             'id': manifest['id'],
             'name': manifest.get('name') or manifest['id'],
@@ -38,6 +43,10 @@ def main():
             'description': manifest.get('description') or '',
             'type': manifest.get('type') or 'python',
             'tags': manifest.get('tags') or [],
+            'homepage': manifest.get('homepage') or '',
+            'repository': manifest.get('repository') or '',
+            'license': manifest.get('license') or '',
+            'readme': readme,
             'download': f'{RAW}/{archive.name}',
             'sha256': digest,
         }
