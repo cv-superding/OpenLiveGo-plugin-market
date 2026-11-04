@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "plugins": [
+    {
+      "id": "game-sdv",
+      "name": "星露谷物语",
+      "version": "1.0.0",
+      "author": "cv-superding",
+      "description": "通过 NagiBridge-Remix 的本地 HTTP 状态做时间、地点、天气等简单播报。",
+      "type": "game",
+      "tags": [
+        "game",
+        "sdv"
+      ],
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-sdv.zip",
+      "sha256": "2c30688d5ca2627d0e75faed158975eee9ef4a87bfa5ea60e41bd1730692d1da",
+      "game": {
+        "kind": "sdv",
+        "name": "星露谷物语",
+        "defaultBaseUrl": "http://localhost:7842",
+        "capabilities": [],
+        "description": "需要 NagiBridge-Remix Mod；只轮询 /state，没有 SSE。"
+      }
+    },
+    {
+      "id": "game-sts2",
+      "name": "杀戮尖塔 2",
+      "version": "1.0.0",
+      "author": "cv-superding",
+      "description": "读取 STS2-Agent 的只读状态与 SSE，提供牌局解说；附带 Mod 安装/模型配置工具。",
+      "type": "game",
+      "tags": [
+        "game",
+        "sts2",
+        "mod"
+      ],
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-sts2.zip",
+      "sha256": "355a12ebda0714da661b8b8cc668ea1d8a0d9933ed4ba8f951f99144cfbdf58d",
+      "game": {
+        "kind": "sts2",
+        "name": "杀戮尖塔 2",
+        "defaultBaseUrl": "http://127.0.0.1:8080",
+        "capabilities": [
+          "mod"
+        ],
+        "description": "需要安装 STS2-Agent Mod；只读游戏状态，不操作游戏。"
+      }
+    },
+    {
+      "id": "hourly-chime",
+      "name": "整点报时",
+      "version": "1.0.0",
+      "author": "大肥鱼官方",
+      "description": "每到整点让大肥鱼报一次时间，顺口提醒大家喝水或活动一下。",
+      "type": "python",
+      "tags": [
+        "直播",
+        "互动"
+      ],
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/hourly-chime.zip",
+      "sha256": "3b2ec491be3461fdbe1e3a9fef7375fa9ddc1f379b67f5ad1cba77eaebb0acdf"
+    },
+    {
+      "id": "keyword-checkin",
+      "name": "打卡回应",
+      "version": "1.0.0",
+      "author": "大肥鱼官方",
+      "description": "观众发“打卡 / 签到 / 报到 / 来了”时，让大肥鱼点名回应一句。",
+      "type": "python",
+      "tags": [
+        "互动",
+        "弹幕"
+      ],
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/keyword-checkin.zip",
+      "sha256": "0c8dcfaa9709b7c854d186e49c02387b8723628ba859643f164fb11754046f6b"
+    },
+    {
+      "id": "persona-deepsea",
+      "name": "深海深夜电台",
+      "version": "1.0.0",
+      "author": "大肥鱼官方",
+      "description": "深夜时段的语气附加包：更轻、更近、更像陪人熬夜。",
+      "type": "persona",
+      "tags": [
+        "人设",
+        "语气"
+      ],
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/persona-deepsea.zip",
+      "sha256": "9c470008a3b71e54cc00755dab8ee92bcf8a7aaa959ffdffdaea7ca018e5b2b9"
+    },
+    {
+      "id": "persona-tsundere",
+      "name": "傲娇加强包",
+      "version": "1.0.0",
+      "author": "大肥鱼官方",
+      "description": "让她的嘴硬和吐槽更明显一点，但正事仍然靠谱。",
+      "type": "persona",
+      "tags": [
+        "人设",
+        "语气"
+      ],
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/persona-tsundere.zip",
+      "sha256": "a600f73a832ef6f6e39f48e952ba6b068f4b780400aa79c8b548877466a512f9"
+    }
+  ]
+}
