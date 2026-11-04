@@ -19,9 +19,9 @@ RAW = 'https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market
 def main():
     DIST.mkdir(exist_ok=True)
     items = []
-    for folder in sorted(p for p in PLUGINS.iterdir() if p.is_dir()):
-        manifest_path = folder / 'plugin.json'
-        if not manifest_path.is_file():
+    for manifest_path in sorted(PLUGINS.rglob('plugin.json')):
+        folder = manifest_path.parent
+        if '__pycache__' in folder.parts:
             continue
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
         archive = DIST / f'{manifest["id"]}.zip'
