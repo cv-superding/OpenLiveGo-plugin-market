@@ -135,7 +135,7 @@ class Sts2Tests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.env = patch.dict(os.environ, {'APPDATA': str(self.root / 'appdata')})
         self.env.start()
         self.addCleanup(self.env.stop)
