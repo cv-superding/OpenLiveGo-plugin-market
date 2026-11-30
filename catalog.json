@@ -2,22 +2,160 @@
   "schema": 1,
   "plugins": [
     {
-      "id": "game-sdv",
-      "name": "星露谷物语",
+      "id": "break-reminder",
+      "name": "直播休息提醒",
+      "version": "1.0.0",
+      "author": "DaFeiYu-Live contributors",
+      "description": "每持续直播 45 分钟温和提醒喝水或活动，只处理当前时段，避免积压连播。",
+      "type": "python",
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/general/break-reminder",
+      "license": "MIT",
+      "tags": [
+        "直播",
+        "休息",
+        "低频"
+      ],
+      "readme": "# 直播休息提醒\n\n可独立安装的 Python API 1 插件，仅声明 `speak` 权限，无额外依赖。\n\n## 行为\n\n- 从 `on_stream_start` 起使用 `time.monotonic()` 计时，每 45 分钟由下一次宿主 `on_tick` 提交一句喝水、远眺或活动提醒，不做医疗建议。\n- 时区、系统时间和 `on_tick(now)` 的墙钟变化不影响持续时长。重复 start 不重置；下播结束会话，下一场从零计时。\n- 只考虑当前 45 分钟时段；边界后 180 秒内可提交，截止边界即过期。跳过的时段不追赶，不连续补播多条。\n- 成功入队后保留 30 分钟通知冷却，不因队列拒绝或异常消耗通知额度。\n- 没有弹幕事件处理，无需消息 ID 缓存；会话/时段去重与每次尝试独立 key 防止重复提醒和拒绝后的 key 冲突。\n\n## 调度、失败与过期\n\n复用宿主 `setup(ctx)` 返回钩子及 `ctx.offer`，不创建任务、线程或新调度器。priority=70，低优先级，不主动打断当前播放。\n\n`offer=False` 或抛异常时不提交成功时段及冷却；下一次尝试至少等待 30 秒，并使用新 key，避免宿主拒绝后仍保留 key 的去重行为阻止重试。异常交由宿主隔离并记录。TTL 是 `min(60 秒, 原始时段宽限窗口剩余时间)`，重试不刷新截止时间。常驻状态为固定几个标量，不积攒提醒列表。\n\n`offer=True` 仅表示入队；之后被驱逐、未播放或过期均不重新入队。下播停止新提交；已经在宿主队列中的话题依赖 TTL 到期，speak-only API 不支持撤回。多个插件总播放频率仍由宿主 scheduler 限制。\n\n仅在收到本次 start 钩子后计时；重启不恢复计时，无 start 的直播恢复保持安静，不把宿主程序运行时间算作直播时长。安装、导入和 setup 无外部操作；不执行外部命令、不请求网络、不读写文件/配置、不访问 status/memory 或原始 scheduler。\n\n## 测试与安装\n\n从市场根目录执行：\n\n```bash\npython -I -B -m unittest discover -s tests -p test_stream_utilities.py -v\npython -I -B -m unittest discover -s tests -v\npython -I -B tools/build_catalog.py --check\n```\n\n固定时钟覆盖 45 分钟边界、迟到 tick、拒绝/异常、新 key、原始 TTL、重复 start 和下播。设置 `DAFEIYU_HOST_ROOT` 为宿主仓库绝对路径可额外运行三个真实宿主队列/运行时测试；未设置仅跳过这三项。\n\n按市场现有 `--build --output-dir <临时目录>` 流程生成本地 catalog/ZIP，手动安装、启用后重启主播程序。不自动安装或启用，无 GUI 配置；修改源码常量须按市场规则提升版本。\n\n## 来源与许可证\n\n本实现独立编写，未复制第三方实现或 GPL 代码、未引入第三方库，新插件采用 [MIT](LICENSE)。仅参考以下项目设计，并保留原许可证及版权归属链接：\n\n- [TwitchIO 冷却窗口/令牌设计](https://github.com/TwitchIO/TwitchIO/blob/7f38e6ef18f4f93b6de53dba17dceff82d791f21/twitchio/ext/commands/cooldowns.py)，[MIT](https://github.com/TwitchIO/TwitchIO/blob/7f38e6ef18f4f93b6de53dba17dceff82d791f21/LICENSE)，Copyright (c) 2017 - Present TwitchIO, PythonistaGuild。\n- [cachetools 单调时钟 / 有界 TTL / 过期清理](https://github.com/tkem/cachetools/blob/f281fbf9b3d403586327ef559dba546b114bda2d/src/cachetools/__init__.py)，[MIT](https://github.com/tkem/cachetools/blob/f281fbf9b3d403586327ef559dba546b114bda2d/LICENSE)，Copyright (c) 2014-2026 Thomas Kemmer。\n\n不宣称已播放或跨重启 exactly-once；真实直播及语音播放验收未执行。\n",
+      "apiVersion": 1,
+      "package": "dist/break-reminder/1.0.0/887da508e11012080a76e94dddd33cb0ba57d421ddab23d41d24e74df51d7b0e.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/break-reminder/1.0.0/887da508e11012080a76e94dddd33cb0ba57d421ddab23d41d24e74df51d7b0e.zip",
+      "sha256": "887da508e11012080a76e94dddd33cb0ba57d421ddab23d41d24e74df51d7b0e",
+      "permissions": [
+        "speak"
+      ]
+    },
+    {
+      "id": "chat-milestones",
+      "name": "弹幕互动里程碑",
+      "version": "1.0.0",
+      "author": "DaFeiYu-Live contributors",
+      "description": "按消息 ID 限时去重统计本场弹幕里程碑，合并突发阈值、限制播报频率，不统计消费。",
+      "type": "python",
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/general/chat-milestones",
+      "license": "MIT",
+      "tags": [
+        "直播",
+        "弹幕",
+        "低频"
+      ],
+      "readme": "# 弹幕互动里程碑\n\n可独立安装的 Python API 1 插件，仅声明 `speak` 权限，无额外依赖。\n\n## 统计语义与去重\n\n- 从 `on_stream_start` 开始统计 `kind=danmaku`、有非空文本及有效消息 `id` 的事件。阈值为 25 / 100 / 250 / 500 / 1000 条；达到 1000 后不继续累计。\n- 统计的是限时去重后的弹幕条数，不是人数、点赞、关注、礼物或消费；不在提示词中加入观众昵称、ID 或弹幕原文。没有 ID 的事件直接忽略，不猜测身份或合成不可靠 ID。\n- 接受字符串或整数 ID（包括 0，不含 bool），转换为去首尾空格字符串，最多 256 字符；非法结构不计数。\n- ID 使用 `time.monotonic()` 的 600 秒固定 TTL，重复投递不刷新期限；到期边界可重新计数。缓存最多 4096 个 ID，满载时丢弃新事件而不驱逐仍有效 ID，宁可少计也保留重复保护。回收在事件和 tick 时执行。\n- 缓存仅存消息 ID 与到期时间，不存观众或文本；重复 start 不清除缓存/计数，下播清除，新场重置。跨进程或超过 TTL 的重投递不保证去重；这是轻量互动指标，不是审计统计。\n\n## 通知、失败与过期\n\n弹幕钩子只计数，提交话题仅发生在宿主 `on_tick`，不随每条弹幕 offer。跨过多个阈值时只保留最新一条候选，原阈值不补播；最多一个待提交候选，无额外发送队列或定时任务。\n\n通知成功入队冷却 300 秒，跨场保留；候选有效期从达到该阈值时算起 120 秒，截止边界即过期，过期后未来阈值仍可触发。冷却期间未过期的最新候选可以等待，过期则放弃，不突发追赶。priority=75；话题 TTL 为 `min(60 秒, 原始候选窗口剩余时间)`。\n\n收到消息后提交的“已计数/ID 已见”与通知的“已入队”是两个状态。offer 返回 False 或抛异常不会回滚已经真实接收的消息，也不会再次计数同一 ID；但保留有效通知候选、不消耗成功冷却。至少 30 秒后使用新 key 重试，因为宿主可能在拒绝前已记录旧 key。异常上交宿主隔离记录，不静默吞掉。\n\n`offer=True` 仅表示入队，不等于已播放；之后驱逐/过期不自动重入队。下播清除未提交候选；已入宿主队列的话题由 TTL 控制，当前 speak-only API 没有撤回入口。多个插件总播放节奏复用宿主 scheduler。\n\n`setup(ctx)` 为每次加载建立独立状态，不访问原始 scheduler/status/memory。安装、导入、setup 不联网、不执行外部命令、不读写配置或文件；需要用户手动启用及真实 start 钩子才工作，重启恢复且没有 start 时保持安静。\n\n## 测试与安装\n\n从市场根目录执行：\n\n```bash\npython -I -B -m unittest discover -s tests -p test_stream_utilities.py -v\npython -I -B -m unittest discover -s tests -v\npython -I -B tools/build_catalog.py --check\n```\n\n固定时钟验证 ID 重投递、TTL 边界、不刷新重复 ID、无 ID/非法事件、缓存满载、成功冷却、突发合并、拒绝/异常与下播。设置 `DAFEIYU_HOST_ROOT` 为宿主仓库绝对路径可额外运行三个真实宿主队列/运行时测试；未设置仅跳过这三项。\n\n通过现有 builder `--build --output-dir <临时目录>` 生成本地 catalog/ZIP，再按宿主已有市场流程手动安装、启用并重启。无额外依赖或 GUI 配置；修改源码常量须提升市场发布版本。未自动安装或启用，真实直播及语音播放验收未执行。\n\n## 来源与许可证\n\n独立实现，仅参考设计，未复制第三方代码、未引入第三方库或 GPL 实现。新插件采用 [MIT](LICENSE)，参考项目原许可证及版权归属保留如下：\n\n- [TwitchIO 冷却窗口/令牌设计](https://github.com/TwitchIO/TwitchIO/blob/7f38e6ef18f4f93b6de53dba17dceff82d791f21/twitchio/ext/commands/cooldowns.py)，[MIT](https://github.com/TwitchIO/TwitchIO/blob/7f38e6ef18f4f93b6de53dba17dceff82d791f21/LICENSE)，Copyright (c) 2017 - Present TwitchIO, PythonistaGuild。\n- [cachetools TTLCache 有界过期缓存设计](https://github.com/tkem/cachetools/blob/f281fbf9b3d403586327ef559dba546b114bda2d/src/cachetools/__init__.py)，[MIT](https://github.com/tkem/cachetools/blob/f281fbf9b3d403586327ef559dba546b114bda2d/LICENSE)，Copyright (c) 2014-2026 Thomas Kemmer。参考其 maxsize/TTL/单调时钟思想；本插件采用满载拒收而非 LRU 驱逐，以优先保留去重保护。\n",
+      "apiVersion": 1,
+      "package": "dist/chat-milestones/1.0.0/3a636b28e18757f57cf98c27cd39f2ec7d28dc5ebdbc2dbac841e7226f14f39e.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/chat-milestones/1.0.0/3a636b28e18757f57cf98c27cd39f2ec7d28dc5ebdbc2dbac841e7226f14f39e.zip",
+      "sha256": "3a636b28e18757f57cf98c27cd39f2ec7d28dc5ebdbc2dbac841e7226f14f39e",
+      "permissions": [
+        "speak"
+      ]
+    },
+    {
+      "id": "game-ats",
+      "name": "美国卡车模拟",
       "version": "1.0.0",
       "author": "cv-superding",
-      "description": "通过 NagiBridge-Remix 的本地 HTTP 状态做时间、地点、天气等简单播报。",
+      "description": "只读 Funbit 本地 HTTP 遥测，按实际变化播报；外部 GPL-3.0 server 由用户自行选择安装，不随插件提供。",
       "type": "game",
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/games/game-ats",
+      "license": "",
+      "tags": [
+        "game",
+        "ats",
+        "telemetry",
+        "read-only"
+      ],
+      "readme": "# 美国卡车模拟 只读遥测插件\n\n复用主项目 `GameAdapter` / `GameContext`，不读取或操作游戏进程，不发送驾驶、安装或配置指令。可以单独安装，无须 ETS2 插件。\n\n## 用户可选的外部依赖与许可证\n\n- 外部服务为 [Funbit/ets2-telemetry-server](https://github.com/Funbit/ets2-telemetry-server)。\n- [官方 LICENSE](https://github.com/Funbit/ets2-telemetry-server/blob/master/LICENSE) 为 **GNU GPL v3（GitHub SPDX: GPL-3.0）**。\n- 外部 server 及其 DLL 的源码、二进制、上游测试 JSON 均不随本插件分发。本插件仅独立实现 HTTP 客户端，不复制 server 代码，不自动下载、安装、启动 server 或游戏 Mod。\n- 用户需要实时遥测时，自行选择和配置外部服务；离线 fixture/demo 不需要它。外部 GPL 许可与本插件客户端是不同的许可边界，本插件清单未擅自宣称新的开源许可证。\n\n## 已核实的 API（2026-12-01 网络核实）\n\n唯一请求：`GET http://127.0.0.1:25555/api/ets2/telemetry`。\n\n- [官方 README](https://github.com/Funbit/ets2-telemetry-server/blob/master/Readme.md) 给出 `GET http://localhost:25555/api/ets2/telemetry`。\n- [实际服务端 controller 路径](https://github.com/Funbit/ets2-telemetry-server/blob/master/source/Funbit.Ets.Telemetry.Server/Controllers/Ets2TelemetryController.cs)：`RoutePrefix(\"api\")`、`Route(\"ets2/telemetry\")`、`HttpGet`；源码也支持 POST，但本插件永不使用。\n- [Startup.cs](https://github.com/Funbit/ets2-telemetry-server/blob/master/source/Funbit.Ets.Telemetry.Server/Startup.cs) 使用 `MapHttpAttributeRoutes()`。\n- [Telemetry.md](https://github.com/Funbit/ets2-telemetry-server/blob/master/Telemetry.md) 明确 `game.gameName` 是 `ETS2`、`ATS` 或 null。**本插件只接受 ATS**；ETS2 也使用同一路径，由另一个适配器校验 ETS2，不能猜造 `/api/ats/telemetry`。\n\n消费字段：`game.connected/paused/gameName/time`，`truck.make/model/speed/engineRpm/fuel/fuelCapacity/fuelWarningOn/wearEngine/wearTransmission/wearCabin/wearChassis/wearWheels`，`job.sourceCity/destinationCity`，`trailer.attached/name`，`navigation.estimatedDistance/speedLimit`。速度 km/h（倒车可为负），导航距离米转 km，燃油升转百分比，损伤取有效部件最大值（0–1）。未知字段不向主项目透传。\n\n仅允许无账号密码的回环 HTTP origin（127.0.0.1、localhost、::1），不接受路径、查询、片段。独立无系统代理、无 cookie 会话，不继承主会话认证；禁止重定向；仅接收 200 application/json；不解压响应；128 KiB 流式体积上限；总请求最多 5 秒。错误仅公布固定原因，不泄露 URL、响应或配置。\n\n## 状态与差异话题\n\n- `online`：正确游戏且未暂停；默认每 2 秒读取一次。`game_stream=false`，不伪造 SSE。\n- `paused`：只报告暂停、清空动态指标与积压遥测话题，不以暂停时冻结误判过期。\n- `disconnected`：服务不可达、HTTP/JSON 无效、游戏断开、名称缺失或为其他游戏；立即清空指标和本插件排队话题。\n- `stale`：活跃状态的**白名单归一化数据（含游戏时间）连续 30 秒完全相同**，清空指标并停止解说。官方 API 无壁钟采样时间；这是保守的本地冻结启发式，非服务端时间戳判断，长时间静止可能触发。变化后恢复。\n\n初次读取与恢复只建立基线。仅对路线变化、低油量新出现、损伤增加、停车/起步、导航进入最后一公里、超过导航限速等差异播报。默认 30 秒话题间隔、最长 15 秒 TTL；暂停/断开/过期不产生 filler。不据导航归零推断完成交付，不据损伤变化推断事故原因。显示和话题文本经过主项目 Safety。\n\n`GameContext.config` 可提供 `telemetry_poll_seconds`（0.25–30）、`telemetry_timeout_seconds`（0.1–5）、`telemetry_stale_seconds`（5–300）、`telemetry_topic_gap_seconds`（1–300）；非法值回退默认，不修改共享配置文件。\n\n## 离线验证\n\n`fixtures/telemetry.json` 是依照文档独立编写的**合成 API 子集**，不是实机录制或上游 fixture。`adapter.demo_state(cycle)` 不发网络请求，state/projection 都标注 `demo=true`，投影画面为 `DEMO`。主程序的既有离线演示契约可直接调用；未运行外部 server 或真实游戏验证。\n\n主项目根目录执行：\n\n```sh\npython -B -m pytest -q -p no:cacheprovider dafeiyu-vtuber/tests/tests_game_ets2_ats.py\n```\n\n市场仓库根目录执行：\n\n```sh\npython -B -m pytest -q -p no:cacheprovider tests/tests_game_ets2_ats.py\n```\n\n市场测试需要同级 `dafeiyu-live/dafeiyu-vtuber` 提供主项目运行时，或用 `DAFEIYU_HOST_ROOT` 指向含 `host/` 的目录；插件运行时本就由主项目提供 `host` 与 `aiohttp`。\n\n## 本轮集成边界\n\n本轮仅新增独占插件目录和定向测试，不修改共享 `game_api.py/app.py/launcher/UI`、市场 builder 或仓库级 catalog。若当前核心只从 `plugins/catalog.json` 发现内置插件，目录存在还不等于已进入列表，需集成负责人登记；可用现有本地来源安装机制安装整个目录，启用后重启并选中 kind `ats`。\n\n使用市场新版 builder 的 `python -B tools/build_catalog.py --check` 只读校验清单；实际构建仅允许 `--build --output-dir <临时 test output>`，不覆盖仓库的 `dist/` 与 `catalog.json`。若其他插件已有同版本内容冲突，交由其负责人处理，本插件不修改其他插件。发布目录索引与下载包由市场集成负责人统一生成。\n",
+      "apiVersion": 1,
+      "package": "dist/game-ats/1.0.0/94a66a023750d654efbf185abe7cbf41227d93b154ef4be181ab42e8946b3c92.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-ats/1.0.0/94a66a023750d654efbf185abe7cbf41227d93b154ef4be181ab42e8946b3c92.zip",
+      "sha256": "94a66a023750d654efbf185abe7cbf41227d93b154ef4be181ab42e8946b3c92",
+      "game": {
+        "kind": "ats",
+        "name": "美国卡车模拟",
+        "defaultBaseUrl": "http://127.0.0.1:25555",
+        "capabilities": [],
+        "description": "仅 GET /api/ets2/telemetry；仅接受 gameName=ATS；不含遥测 server，不操作游戏。"
+      }
+    },
+    {
+      "id": "game-ets2",
+      "name": "欧洲卡车模拟 2",
+      "version": "1.0.0",
+      "author": "cv-superding",
+      "description": "只读 Funbit 本地 HTTP 遥测，按实际变化播报；外部 GPL-3.0 server 由用户自行选择安装，不随插件提供。",
+      "type": "game",
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/games/game-ets2",
+      "license": "",
+      "tags": [
+        "game",
+        "ets2",
+        "telemetry",
+        "read-only"
+      ],
+      "readme": "# 欧洲卡车模拟 2 只读遥测插件\n\n复用主项目 `GameAdapter` / `GameContext`，不读取或操作游戏进程，不发送驾驶、安装或配置指令。可以单独安装，无须 ATS 插件。\n\n## 用户可选的外部依赖与许可证\n\n- 外部服务为 [Funbit/ets2-telemetry-server](https://github.com/Funbit/ets2-telemetry-server)。\n- [官方 LICENSE](https://github.com/Funbit/ets2-telemetry-server/blob/master/LICENSE) 为 **GNU GPL v3（GitHub SPDX: GPL-3.0）**。\n- 外部 server 及其 DLL 的源码、二进制、上游测试 JSON 均不随本插件分发。本插件仅独立实现 HTTP 客户端，不复制 server 代码，不自动下载、安装、启动 server 或游戏 Mod。\n- 用户需要实时遥测时，自行选择和配置外部服务；离线 fixture/demo 不需要它。外部 GPL 许可与本插件客户端是不同的许可边界，本插件清单未擅自宣称新的开源许可证。\n\n## 已核实的 API（2026-12-01 网络核实）\n\n唯一请求：`GET http://127.0.0.1:25555/api/ets2/telemetry`。\n\n- [官方 README](https://github.com/Funbit/ets2-telemetry-server/blob/master/Readme.md) 给出 `GET http://localhost:25555/api/ets2/telemetry`。\n- [实际服务端 controller 路径](https://github.com/Funbit/ets2-telemetry-server/blob/master/source/Funbit.Ets.Telemetry.Server/Controllers/Ets2TelemetryController.cs)：`RoutePrefix(\"api\")`、`Route(\"ets2/telemetry\")`、`HttpGet`；源码也支持 POST，但本插件永不使用。\n- [Startup.cs](https://github.com/Funbit/ets2-telemetry-server/blob/master/source/Funbit.Ets.Telemetry.Server/Startup.cs) 使用 `MapHttpAttributeRoutes()`。\n- [Telemetry.md](https://github.com/Funbit/ets2-telemetry-server/blob/master/Telemetry.md) 明确 `game.gameName` 是 `ETS2`、`ATS` 或 null。**本插件只接受 ETS2**；ATS 也使用同一路径，由另一个适配器校验 ATS，不能猜造 `/api/ats/telemetry`。\n\n消费字段：`game.connected/paused/gameName/time`，`truck.make/model/speed/engineRpm/fuel/fuelCapacity/fuelWarningOn/wearEngine/wearTransmission/wearCabin/wearChassis/wearWheels`，`job.sourceCity/destinationCity`，`trailer.attached/name`，`navigation.estimatedDistance/speedLimit`。速度 km/h（倒车可为负），导航距离米转 km，燃油升转百分比，损伤取有效部件最大值（0–1）。未知字段不向主项目透传。\n\n仅允许无账号密码的回环 HTTP origin（127.0.0.1、localhost、::1），不接受路径、查询、片段。独立无系统代理、无 cookie 会话，不继承主会话认证；禁止重定向；仅接收 200 application/json；不解压响应；128 KiB 流式体积上限；总请求最多 5 秒。错误仅公布固定原因，不泄露 URL、响应或配置。\n\n## 状态与差异话题\n\n- `online`：正确游戏且未暂停；默认每 2 秒读取一次。`game_stream=false`，不伪造 SSE。\n- `paused`：只报告暂停、清空动态指标与积压遥测话题，不以暂停时冻结误判过期。\n- `disconnected`：服务不可达、HTTP/JSON 无效、游戏断开、名称缺失或为其他游戏；立即清空指标和本插件排队话题。\n- `stale`：活跃状态的**白名单归一化数据（含游戏时间）连续 30 秒完全相同**，清空指标并停止解说。官方 API 无壁钟采样时间；这是保守的本地冻结启发式，非服务端时间戳判断，长时间静止可能触发。变化后恢复。\n\n初次读取与恢复只建立基线。仅对路线变化、低油量新出现、损伤增加、停车/起步、导航进入最后一公里、超过导航限速等差异播报。默认 30 秒话题间隔、最长 15 秒 TTL；暂停/断开/过期不产生 filler。不据导航归零推断完成交付，不据损伤变化推断事故原因。显示和话题文本经过主项目 Safety。\n\n`GameContext.config` 可提供 `telemetry_poll_seconds`（0.25–30）、`telemetry_timeout_seconds`（0.1–5）、`telemetry_stale_seconds`（5–300）、`telemetry_topic_gap_seconds`（1–300）；非法值回退默认，不修改共享配置文件。\n\n## 离线验证\n\n`fixtures/telemetry.json` 是依照文档独立编写的**合成 API 子集**，不是实机录制或上游 fixture。`adapter.demo_state(cycle)` 不发网络请求，state/projection 都标注 `demo=true`，投影画面为 `DEMO`。主程序的既有离线演示契约可直接调用；未运行外部 server 或真实游戏验证。\n\n主项目根目录执行：\n\n```sh\npython -B -m pytest -q -p no:cacheprovider dafeiyu-vtuber/tests/tests_game_ets2_ats.py\n```\n\n市场仓库根目录执行：\n\n```sh\npython -B -m pytest -q -p no:cacheprovider tests/tests_game_ets2_ats.py\n```\n\n市场测试需要同级 `dafeiyu-live/dafeiyu-vtuber` 提供主项目运行时，或用 `DAFEIYU_HOST_ROOT` 指向含 `host/` 的目录；插件运行时本就由主项目提供 `host` 与 `aiohttp`。\n\n## 本轮集成边界\n\n本轮仅新增独占插件目录和定向测试，不修改共享 `game_api.py/app.py/launcher/UI`、市场 builder 或仓库级 catalog。若当前核心只从 `plugins/catalog.json` 发现内置插件，目录存在还不等于已进入列表，需集成负责人登记；可用现有本地来源安装机制安装整个目录，启用后重启并选中 kind `ets2`。\n\n使用市场新版 builder 的 `python -B tools/build_catalog.py --check` 只读校验清单；实际构建仅允许 `--build --output-dir <临时 test output>`，不覆盖仓库的 `dist/` 与 `catalog.json`。若其他插件已有同版本内容冲突，交由其负责人处理，本插件不修改其他插件。发布目录索引与下载包由市场集成负责人统一生成。\n",
+      "apiVersion": 1,
+      "package": "dist/game-ets2/1.0.0/89ef71d9d217ea8949c726d3b8689d94e43a364aa8aaea5fb35d5cec673ce89b.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-ets2/1.0.0/89ef71d9d217ea8949c726d3b8689d94e43a364aa8aaea5fb35d5cec673ce89b.zip",
+      "sha256": "89ef71d9d217ea8949c726d3b8689d94e43a364aa8aaea5fb35d5cec673ce89b",
+      "game": {
+        "kind": "ets2",
+        "name": "欧洲卡车模拟 2",
+        "defaultBaseUrl": "http://127.0.0.1:25555",
+        "capabilities": [],
+        "description": "仅 GET /api/ets2/telemetry；仅接受 gameName=ETS2；不含遥测 server，不操作游戏。"
+      }
+    },
+    {
+      "id": "game-minecraft",
+      "name": "Minecraft Java 服务端状态",
+      "version": "1.0.0",
+      "author": "cv-superding",
+      "description": "只读 Java 1.7+ 服务端在线状态、延迟、MOTD、版本和人数；标准库 SLP，无额外依赖。Query 仅显式启用，不含玩家游戏内状态或控制。配置与离线演示命令见 minecraft_status.py 模块说明。",
+      "type": "game",
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/games/game-minecraft",
+      "license": "",
+      "tags": [
+        "game",
+        "minecraft",
+        "java",
+        "server-status",
+        "read-only"
+      ],
+      "readme": "# Minecraft Java 服务端状态\n\n只读 Minecraft Java **1.7+ 服务端状态**，不是玩家客户端适配或游戏代理。\n\n## 可读取与边界\n\n- TCP Server List Ping（SLP）：可达性、延迟、MOTD、版本、在线人数/容量。\n- UDP basic Query：默认关闭；仅明确配置启用且服务端已经设置 `enable-query=true` 时使用，只返回人数。不会请求 full stat 玩家名单。\n- 不读取/推断玩家坐标、背包、生命值、世界事件或当前游戏行为，不登录、不开放 RCON、不发送游戏控制。\n- 人数、版本和 MOTD 是服务端自报信息；玩家 sample、favicon、点击/悬浮事件及 Query 世界名/IP 等不进入输出。MOTD 仅作为已清洗、HTML 转义的不可信公告；不执行、不自动播报其中的指令。\n- 状态成功但 Pong 缺失时仍保留服务端可达状态，延迟为未知；Query 失败不覆盖已成功的 SLP 结果。超时/网络失败不等于已经证明服务端关机，旧人数等字段会清空。\n\n## 依赖选择与来源\n\n已核对成熟上游 [py-mine/mcstatus](https://github.com/py-mine/mcstatus)、[官方 JavaServer API](https://mcstatus.readthedocs.io/en/stable/api/basic/) 及其 [Apache License 2.0 原文](https://github.com/py-mine/mcstatus/blob/main/LICENSE)。`JavaServer.status()` 提供状态与延迟；`query()` 需要服务端开启 Query。\n\n本轮主项目 requirements 和测试解释器均未提供 mcstatus，因此按约定使用 **Python 标准库独立实现 SLP/basic Query**，没有新增依赖、没有隐式 pip 安装、没有复制或打包 mcstatus 源码。Apache-2.0 是上游库的许可证，不是对本插件的另行许可证声明；将来若改为分发上游代码，应附其许可证并保留相关版权/NOTICE。\n\n协议资料：[SLP](https://minecraft.wiki/w/Java_Edition_protocol/Server_List_Ping)、[Query](https://minecraft.wiki/w/Query)。mcstatus 文档核对版本为 15.0.1；本插件不依赖该版本。\n\n## 接入\n\n插件入口 `create_game(ctx)` 返回真实 `host.game_api.GameAdapter` 子类，kind 为 `minecraft`，capabilities 为空。安装/启用后，在现有游戏配置中选择该 kind 和服务端地址；本轮不修改共享 catalog、启动器或 UI，内置清单的展示入口由集成方处理。reader 仅在 `snapshots()` 轮询，`stream()` 不建立第二条轮询或伪造 SSE。\n\n默认地址为 `http://127.0.0.1:25565`。现有市场契约要求 HTTP(S) 地址，所以这里的 `http://` **仅是主机/端口标签，实际发送 Minecraft TCP/UDP，而不是 HTTP**。也支持 `localhost:25565` 和 `minecraft://[::1]:25565`（使用支持原样保存这些格式的配置入口）。拒绝凭证、路径、查询串、HTTPS 和 RCON 地址；不支持 DNS SRV 自动发现，使用真实主机和端口。\n\n可在现有 YAML 的 `game` 下追加这些插件自有参数，不需要修改共享默认配置：\n\n```yaml\ngame:\n  enabled: true\n  minecraft_timeout_seconds: 3       # 每次完整 SLP/Query 的总超时，0.05..10 秒\n  minecraft_poll_seconds: 10         # 每次读取结束后的间隔，2..3600 秒\n  minecraft_topic_gap_seconds: 30    # 0..3600 秒；延迟抖动不生成重复话题\n  minecraft_query_enabled: false    # 仅 YAML 布尔 true 开启；字符串 \"true\" 不开启\n  # minecraft_query_port: 25565     # 开启时默认沿用 SLP 端口；可以显式指定\n```\n\nQuery 还必须在**服务端**手动设置 `enable-query=true` 和匹配的 `query.port`，并开放对应 UDP。插件不读取或修改服务端配置，不能自动判断防火墙/超时是否由 Query 未启用造成；只有操作者确认服务端已启用后才将插件开关设为 true。开启时 SLP 和 Query 顺序执行，单轮最坏约两倍 timeout，再等待 poll 间隔。\n\n## 离线演示与显式探测\n\n在本插件目录中运行，`--demo` 无需主程序、无需依赖和网络：\n\n```console\npython -I -B minecraft_status.py --demo\n```\n\n使用随包 `fixtures/status.json`，输出同时含 `state.demo=true` 与 `projection.demo=true`；这些不是实测数据。`GameAdapter.demo_state()` 使用相同 fixture，并在话题中标明“离线演示”。\n\n仅在显式要求读取服务端时使用：\n\n```console\npython -I -B minecraft_status.py --address localhost:25565\n```\n\n## 验证与未实测项\n\n双端 `tests/test_minecraft.py` 覆盖真实回环 TCP/UDP fixture、分片响应、坏 VarInt/JSON/包长、超时/取消、Pong 校验、恶意 MOTD、Query 默认关闭/会话匹配/坏 challenge、差异话题去重和 GameAdapter 实契约。市场测试还在新临时目录构建两次 ZIP，核对确定性/哈希，并解包执行离线 demo；不覆盖已发布包。\n\n真实外部 Minecraft 服务端、实际游戏客户端及服务端 Query 配置：**未实测**。不支持 Bedrock、1.7 以前的 legacy ping、TLS、代理或 SRV 自动发现。网络响应限制为 SLP 64 KiB、Query 16 KiB，文本有深度/节点/长度上限；过大或不支持的 MOTD 组件会被忽略。MOTD 清洗是保守的格式与指令过滤，不代表能够信任服务器内容。\n",
+      "apiVersion": 1,
+      "package": "dist/game-minecraft/1.0.0/d1ea2de948cb791e9ecb596bab65f0561bc8fa6c27a0690a9932a100ebd6c7d2.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-minecraft/1.0.0/d1ea2de948cb791e9ecb596bab65f0561bc8fa6c27a0690a9932a100ebd6c7d2.zip",
+      "sha256": "d1ea2de948cb791e9ecb596bab65f0561bc8fa6c27a0690a9932a100ebd6c7d2",
+      "game": {
+        "kind": "minecraft",
+        "name": "Minecraft Java 服务端状态",
+        "defaultBaseUrl": "http://127.0.0.1:25565",
+        "capabilities": [],
+        "description": "地址栏的 http:// 仅是主机端口标签，实际发送 Minecraft TCP SLP；不发送 HTTP。UDP basic Query 默认关闭，仅服务端 enable-query=true 且插件配置显式 true 时启用。"
+      }
+    },
+    {
+      "id": "game-sdv",
+      "name": "星露谷物语",
+      "version": "1.0.2",
+      "author": "cv-superding",
+      "description": "只读星露谷状态、独立话题与离线演示；NagiBridge-Remix 为非商业许可，不可默认商业使用。",
+      "type": "game",
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/games/game-sdv",
+      "license": "",
       "tags": [
         "game",
         "sdv"
       ],
-      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
-      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/games/game-sdv",
-      "license": "",
-      "readme": "# 星露谷物语游戏插件\n\n需要 NagiBridge-Remix Mod。地址必须是 `http://localhost:7842`，不能用 `127.0.0.1`。\n\n插件只轮询 `/state`，把时间、地点、天气等变化变成一句播报，不操作游戏。\n",
-      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-sdv.zip",
-      "sha256": "6498a2c7de0226794e98098a6df4e6d3ad9f0dea8980e68faa3164d63eaf9e22",
+      "readme": "# 星露谷物语游戏插件\n\n需要自行安装 NagiBridge-Remix Mod。默认桥接地址是 `http://localhost:7842`；部分构建的 HttpListener 只注册 `localhost`，使用 `127.0.0.1` 可能被拒绝。插件仅接受本机 HTTP 地址，不接受账号密码、路径、查询或远程地址。\n\n## 只读与生命周期\n\n- 核心启动 `snapshots()` 常驻任务，立即读取并持续轮询 `/state`；不再返回一份被核心丢弃的快照。没有 SSE，也不提供第二个 `stream()` 轮询任务；`game_stream` 始终为 false。\n- 轮询任务复用自行管理的直连会话（`trust_env=False`），取消时关闭，不关闭宿主传入的会话。只允许 GET `/state` 和单独诊断使用的 `/status`，禁止重定向；不访问写接口，也不传 `consume_events=true`。\n- 断线、超时、非 200、错误 JSON、超过 1 MiB 的响应或错误顶层结构触发重试；断线时清空 UI 的实时地点等字段。未进入存档和缺字段不会猜测状态。\n- 独立 `SdvTopics` 提供星露谷简报、冷却去重的观察话题及 filler；不复用杀戮尖塔事件，不操作角色。自定义地点、菜单、事件等文本先完整安全检查，再去标记/控制字符、压行和截短。\n- 简报及投影中的数据年龄是**自本机收到最新成功响应起的单调时钟秒数**，不是上游生成时间。断线或过期后不将旧字段作为当前状态提供，不生成 filler。\n\n插件读取 `config['game']` 中可选项（不写用户配置）：`sdv_poll_seconds` 默认 4 秒、`reconnect_seconds` 默认 4 秒、`sdv_gap_seconds` 默认 90 秒、`sdv_stale_seconds` 默认 30 秒、`topic_ttl_seconds` 默认 15 秒（不超过过期阈值）。非法、非有限或非正值使用默认值。\n\n## 时间与天气依据\n\n- [桥接源码 `HandleState`](https://github.com/pendel001/NagiBridge-Remix/blob/master/ModEntry.cs) 直接赋值 `time.timeOfDay = Game1.timeOfDay`；同一对象提供 `dayOfMonth`、`season` 和 `isRaining/isSnowing/isLightning/isGreenRain`。\n- [SMAPI `TimeChangedEventArgs`](https://github.com/Pathoschild/SMAPI/blob/develop/src/SMAPI/Events/TimeChangedEventArgs.cs) 明确说明 24 小时表示法，如 `1600` 为 16:00、睡前次日 2 点为 `2600`。因此 `650` 显示 6:50，`1450` 显示 14:50，`2400/2600` 保留显示 24:00/26:00；不是把数字当分钟，也不按 24 小时取模。非整数、非法分钟和超过 2600 的值不显示。\n- 天气只据上述**严格布尔 true** 标志显示绿雨、雷雨、雪、雨；标志缺失或仅有数字 `weather` 时留空，不猜晴天、节日或数字枚举。不同版本的完整 schema 未覆盖，旧版缺少标志会自然降级。\n- 测试夹具只使用上述已核验字段和插件原有 `player.money/stamina`、`location.name`、`activeMenu`、`recent_events[].content` 路径；不是整份真实游戏抓包。未知字段一律不投影，尚未实测的版本兼容性不作保证。\n\n## 离线演示\n\n`demo_state(cycle, chat=True)` 是纯内存夹具构造，不创建 reader/HTTP 会话，也不访问网络。状态标记 `_sdv_demo`，投影标记 `demo=true`、`screen=DEMO`，话题明确写“离线演示”；不是实际存档或真实在线状态。`chat=False` 使用固定场景。宿主的离线 dry-run 不启动真实 reader；显式 live-game 模式属于真实读取，不是离线演示。\n\n## 上游许可边界\n\n[NagiBridge-Remix LICENSE](https://github.com/pendel001/NagiBridge-Remix/blob/master/LICENSE) 为 **PolyForm Noncommercial License 1.0.0**，其中允许目的写明 “Any noncommercial purpose is a permitted purpose”。**不可默认商业使用**，尤其不能把本插件的可安装状态理解为商业直播、收费或再分发桥接模组的许可。商业场景需另行取得与实际用途相符的上游许可。\n\n本插件仅通过本地 HTTP 读取状态，不复制、下载、安装或打包 NagiBridge-Remix；适配器与外部桥接模组的许可边界彼此独立。\n",
+      "apiVersion": 1,
+      "package": "dist/game-sdv/1.0.2/9f97e275baacd7e4f9bd9841e2e40f2cbe9f408fc4771c8e619d4e17d6de965c.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-sdv/1.0.2/9f97e275baacd7e4f9bd9841e2e40f2cbe9f408fc4771c8e619d4e17d6de965c.zip",
+      "sha256": "9f97e275baacd7e4f9bd9841e2e40f2cbe9f408fc4771c8e619d4e17d6de965c",
       "game": {
         "kind": "sdv",
         "name": "星露谷物语",
@@ -29,21 +167,23 @@
     {
       "id": "game-sts2",
       "name": "杀戮尖塔 2",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "author": "cv-superding",
       "description": "读取 STS2-Agent 的只读状态与 SSE，提供牌局解说；附带 Mod 安装/模型配置工具。",
       "type": "game",
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/games/game-sts2",
+      "license": "",
       "tags": [
         "game",
         "sts2",
         "mod"
       ],
-      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
-      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/games/game-sts2",
-      "license": "",
-      "readme": "# 杀戮尖塔 2 游戏插件\n\n需要在游戏侧安装 STS2-Agent Mod。主播程序只读 `/health`、`/state`、`/decisions` 和 `/events/stream`，不操作游戏。\n\n安装后，在启动器「插件市场」启用，然后在「游戏」页选择「杀戮尖塔 2」并填写数据地址。\n",
-      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-sts2.zip",
-      "sha256": "51850fdb6bcf4d472abc6431744c653eacdbe21c9cd8d6faa68e158832777cf3",
+      "readme": "# 杀戮尖塔 2 游戏插件\n\n游戏侧需要 STS2-Agent Mod。主播程序只读 `/health`、`/state`、`/decisions` 和 `/events/stream`，不操作游戏。安装插件后，在启动器「插件市场」启用，再在「游戏」页选择「杀戮尖塔 2」并填写数据地址。\n\n## 宿主路径契约\n\n- 新宿主的 `host.game_api.GameContext` 提供绝对路径 `host_root: Path`、`settings_path: Path`。后者是**启动器配置**，可以不是默认文件名。\n- `Sts2Game` 保存独立、不可变的 `modinstall.HostPaths`，逐次传给 Mod 工具；创建另一实例或调用启动器 configure 不会改变已有实例的路径。\n- `modinstall.resolve_paths(*, host_root=None, settings_path=None)` 返回路径对象；`status(*, paths=None)`、`install(*, paths=None)` 接受它。\n- 启动器动态加载 `modinstall.py` 或 `modconfig.py` 后，应调用该模块的 `configure(host_root=BASE, settings_path=launcher_paths.CONFIG_PATH)`。两模块共用配置，无参入口仍可用；`modconfig.read(*, paths=None)`、`write(payload, *, paths=None)` 接受相同路径对象。\n- 旧 ctx 没有这两个字段时，仅采用显式 configure 或**已经加载**的 `launcher_paths.BASE/CONFIG_PATH`；不会导入搜索到的同名模块，不从插件层级、市场目录或当前工作目录猜宿主。没有可靠路径时，检测/安装明确报告需要 `host_root`、`settings_path`，但不阻止游戏读取适配器创建。只提供一个字段或相对路径同样视为未配置。\n\n游戏目录从传入启动器配置的 `paths.game` 读取；相对游戏路径以明确的 `host_root` 为基准。没有配置时只检查宿主下的 `Slay the Spire 2`。已选择的路径失效时不会静默改用另一份游戏，也不会扫描 Steam、注册表或运行游戏定位。\n\n## Mod 安装与完整性\n\nDLL 来源固定为 `<host_root>/STS2-Agent-dafeiyu/STS2AIAgent/bin/Release/net9.0/STS2AIAgent.dll`。插件市场包不携带这些游戏侧资源。\n\n游戏的 `mods/` 中必须已存在 `STS2AIAgent.pck` 和 `mod_manifest.json`（兼容旧名 `mod_id.json`）。工具只更新 DLL，保留现有 PCK/清单；缺少编译 DLL、PCK 或清单时返回 `ok=False`，`missing_files` 列出绝对路径、`missing_static` 列出缺失静态文件。清单两种文件名都缺失时，报告标准名 `mod_manifest.json`。不会下载未知资源或生成占位清单。\n\n`installed` 仅在目标 DLL、PCK、清单都存在时为真；`up_to_date` 还要求与构建 DLL 的 SHA-256 一致。DLL 一样但缺 PCK/清单时，不会假报“已经最新”。\n\n游戏运行中、tasklist 超时/失败/无法执行时均拒绝安装和配置写入。安装检查 mods 及 DLL/备份/临时目标边界，拒绝逃出目录的链接；覆盖前备份为 `STS2AIAgent.dll.bak`，先复制到临时文件并校验，再替换目标。不会改游戏本体或存档。\n\n## Mod 配置\n\nMod 自己的配置仍是 `%APPDATA%/STS2AIAgent/settings.json`，**不是**宿主的 `settings_path` / `launcher_settings.json`。`modconfig` 和 `modinstall` 使用同一个进程检查入口；配置读写保留已有字段、掩码返回 API Key，采用临时文件替换，运行游戏时拒写。空 API Key 表示保留，清空需传 `clearApiKey: true`。\n\n## 1.0.2 状态与诊断\n\n协议核对：[公开上游 API](https://github.com/CharTyr/STS2-Agent/blob/main/docs/api.md)、[Router 源码](https://github.com/CharTyr/STS2-Agent/blob/main/STS2AIAgent/Server/Router.cs)，并与本项目 `STS2-Agent-dafeiyu` 本地 fork 的 Router、GameEventService、DecisionLog 对照。HTTP 成功信封为 `{ok:true,request_id,data}`；`/health` 的 `service` 固定为 `sts2-ai-agent`。`/state` 没有可信的采样时间戳，因此本插件的新鲜度仅代表**本机收到快照后的单调时钟时长**，不声称游戏线程仍在推进。\n\n- 保留只读白名单 `/health`、`/state`、`/decisions`、`/events/stream`、`/data/monsters`、禁止重定向、服务身份校验及原有决策 ID 去重/播报策略。没有扩充控制端点，不改变游戏 Agent 的真实行动策略。\n- 通用 `game_diagnostics` 由 `GameRuntime` 持有，reader 不覆盖其中的 kind、adapter/reader 状态或 task 字段；适配器同步 `diagnostics(reader)` 仅返回受限的 online/stale/connection_error/pending 状态和 stale 布尔值。`hub.status.sts2_diagnostics` 提供独立 `http`、`sse`、`fresh`、`age_seconds` 和 `freshness_basis=local_receive_time`。HTTP 的 `health/state/decisions/monsters` 分别标记；`updated_at` 是最近成功快照的本机 Unix 时间，`last_error` 只含异常类型，不输出服务端响应体/密钥。\n- SSE 提供连接、EOF、错误、取消状态，以及连接时间、最近完整事件时间和最近收到数据/心跳注释的本机时间。SSE 注释心跳约 15 秒，不是游戏数据更新；健康的 SSE 不会使失败的 `/state` 重新变成在线。SSE 错误也不覆盖最近成功的 HTTP 快照。\n- 快照读取失败立即清空可见 game 投影与 topics 的旧局面/地图，停止旧状态 filler，移除未开始的普通游戏话题；不取消先说后打 gate、不修改已执行决策。重复快照和同进程断线重连保留原去重记忆，避免重复触发开战/开局；进程变化重置进程内 ID，决策调度键额外带进程与局标识。\n- 超过 `max(15秒, 2 × game.snapshot_seconds)` 未收新快照，brief/filler 不再使用该局面。诊断年龄在下一次 HTTP/SSE 活动时刷新，不是独立 UI 计时器。可选日志/怪物资料失败不会将有效 `/state` 误判为离线；可选容器错误降级为空，缺少关键 screen 或非法状态根则失效。\n- SSE 开始/重连沿用 `/health` 身份检查，收到 stream_ready/session_started 等事件仍只触发合并快照；上游没有历史事件补发，event_id 跳号不当作丢包证据。无有效新快照时事件只作为刷新提示，不借旧局面解说未知事件。\n- `game.py`、`modconfig.py`、`modinstall.py` 按插件来源路径/内容隔离导入，不再通过 `sys.path` 或通用模块名借到另一已安装副本的旧实现。旧启动器显式 configure 仅在对应同一个源码路径时沿用。\n\n本轮没有新增依赖；继续使用宿主已有 `aiohttp`。测试只运行本机回环假服务、临时插件/配置文件，不连接真实游戏。实际 STS2 客户端、Mod 进程/安装和真实先说后打链路：**未实测**。公开上游和本地 fork 可能后续变化，以上是本轮核对的契约，不是兼容所有版本的声明。主项目和市场版本均为 **1.0.2**，保留已有 1.0.1 不可变包。\n\n## 隔离测试\n\n在市场仓库根目录运行 `python -B -m unittest discover -s tests -p test_market_plugins.py`。测试只使用临时游戏/构建/APPDATA/启动器配置与模拟 tasklist；不连接 Mod、不运行 probe、不启动游戏、不下载资源、不读取或修改真实 APPDATA/启动器配置。\n",
+      "apiVersion": 1,
+      "package": "dist/game-sts2/1.0.2/6d2e4937797122087f8edfe1fb12a70a4a7023a54266e57c6641bbf0957f0b2e.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/game-sts2/1.0.2/6d2e4937797122087f8edfe1fb12a70a4a7023a54266e57c6641bbf0957f0b2e.zip",
+      "sha256": "6d2e4937797122087f8edfe1fb12a70a4a7023a54266e57c6641bbf0957f0b2e",
       "game": {
         "kind": "sts2",
         "name": "杀戮尖塔 2",
@@ -57,74 +197,259 @@
     {
       "id": "hourly-chime",
       "name": "整点报时",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "author": "大肥鱼官方",
       "description": "每到整点让大肥鱼报一次时间，顺口提醒大家喝水或活动一下。",
       "type": "python",
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/general/hourly-chime",
+      "license": "",
       "tags": [
         "直播",
         "互动"
       ],
-      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
-      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/general/hourly-chime",
-      "license": "",
       "readme": "# 整点报时\n\n每小时整点用一句符合当前人设的话提醒时间。\n\n适合长时间直播时增加节奏感，不会打断牌局或弹幕回复。\n",
-      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/hourly-chime.zip",
-      "sha256": "8b4279436d1b7374ce00ab0a19b30a6f598d30cb2b2a0c64777cb40a4c33127f"
+      "apiVersion": 1,
+      "package": "dist/hourly-chime/1.0.2/4555ed54527ec7096cd2ef6379c7f055e4b5c56da63223294032260c9b7ff726.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/hourly-chime/1.0.2/4555ed54527ec7096cd2ef6379c7f055e4b5c56da63223294032260c9b7ff726.zip",
+      "sha256": "4555ed54527ec7096cd2ef6379c7f055e4b5c56da63223294032260c9b7ff726",
+      "permissions": [
+        "speak"
+      ]
     },
     {
       "id": "keyword-checkin",
       "name": "打卡回应",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "author": "大肥鱼官方",
       "description": "观众发“打卡 / 签到 / 报到 / 来了”时，让大肥鱼点名回应一句。",
       "type": "python",
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/general/keyword-checkin",
+      "license": "",
       "tags": [
         "互动",
         "弹幕"
       ],
-      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
-      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/general/keyword-checkin",
-      "license": "",
-      "readme": "# 关键词打卡\n\n观众发送预设关键词（例如“打卡”）时，按冷却时间回应一句。\n\n关键词和冷却在插件代码里可配置；避免同一观众连续刷屏。\n",
-      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/keyword-checkin.zip",
-      "sha256": "e2d2c8554c2e94f7b4147c2d0dce885c5302e9d1920527f3ca93e26b78f586cd"
+      "readme": "# 关键词打卡\n\n弹幕包含任一关键词（子串匹配）时，为观众提供一条简短打卡回应候选；是否真正播报由宿主调度器决定。\n\n## 默认行为\n\n- `KEYWORDS`：`打卡`、`签到`、`报到`、`来了`。\n- `COOLDOWN_SECONDS = 60`：优先按非空 `uid` 冷却；没有 uid 时按昵称冷却；两者都没有时使用“观众”。同 uid 改昵称不会绕过冷却，不同 uid 即使同名也互不影响。\n- `DEDUP_TTL_SECONDS = 300`：成功入队的非空消息 `id` 去重 300 秒；没有 id 不做消息去重，但仍执行观众冷却。\n- 使用 `time.monotonic()`，不依赖系统时间、消息时间戳或时区。到达期限即可再次触发。\n- `ctx.offer` 返回假值或抛出异常时，不记录冷却或消息 id，可以重试。异常交给宿主已有的插件异常处理。\n- 观众与消息缓存分别最多 `MAX_USERS = 4096`、`MAX_MESSAGE_IDS = 4096` 条；过期或超量时按记录顺序清理。极高流量下最旧记录会提前淘汰；状态只在内存，插件重载后清空。\n- 候选使用 `kind=\"chat\"`、优先级 `30`、有效期 `30` 秒；保留昵称、uid 和最多 200 字的原始回复上下文。无消息 id 时生成独立调度 key。\n\n可在 `plugin.py` 顶部调整以上常量；当前没有启动器设置项。\n\n## 隔离测试\n\n在市场仓库根目录运行 `python -B -m unittest discover -s tests -p test_market_plugins.py`。测试使用 fake ctx 和可控单调时钟，不连接直播间。\n",
+      "apiVersion": 1,
+      "package": "dist/keyword-checkin/1.0.2/2f1e46ce0b9653eaea06ddfa6c3049f5e2e4472e64ae2f6de38a187a72d350a8.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/keyword-checkin/1.0.2/2f1e46ce0b9653eaea06ddfa6c3049f5e2e4472e64ae2f6de38a187a72d350a8.zip",
+      "sha256": "2f1e46ce0b9653eaea06ddfa6c3049f5e2e4472e64ae2f6de38a187a72d350a8",
+      "permissions": [
+        "speak"
+      ]
     },
     {
       "id": "persona-deepsea",
       "name": "深海深夜电台",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "大肥鱼官方",
       "description": "深夜时段的语气附加包：更轻、更近、更像陪人熬夜。",
       "type": "persona",
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/personas/persona-deepsea",
+      "license": "",
       "tags": [
         "人设",
         "语气"
       ],
-      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
-      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/personas/persona-deepsea",
-      "license": "",
       "readme": "# 深海人设扩展\n\n给大肥鱼追加一段深海电台相关的人设提示词。\n\n与角色卡冲突时以角色卡为准；启用后重启主播程序生效。\n",
-      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/persona-deepsea.zip",
-      "sha256": "dc2dd1dbdfa8f02d5ed8b3d6f11f0b8bda96d0763ca88940356e646db0898bbb"
+      "apiVersion": 1,
+      "package": "dist/persona-deepsea/1.0.1/17845cabe1e925baefff22a1539e540405b30b35080f07bb636dec54007c04db.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/persona-deepsea/1.0.1/17845cabe1e925baefff22a1539e540405b30b35080f07bb636dec54007c04db.zip",
+      "sha256": "17845cabe1e925baefff22a1539e540405b30b35080f07bb636dec54007c04db"
     },
     {
       "id": "persona-tsundere",
       "name": "傲娇加强包",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "大肥鱼官方",
       "description": "让她的嘴硬和吐槽更明显一点，但正事仍然靠谱。",
       "type": "persona",
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/personas/persona-tsundere",
+      "license": "",
       "tags": [
         "人设",
         "语气"
       ],
-      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
-      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/personas/persona-tsundere",
-      "license": "",
       "readme": "# 傲娇人设扩展\n\n给大肥鱼追加傲娇语气和互动习惯。\n\n与角色卡冲突时以角色卡为准；启用后重启主播程序生效。\n",
-      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/persona-tsundere.zip",
-      "sha256": "2e429d71793f00b97f51103e9ca5f85f8f74c32227a7b685728f4b3c1ba6122c"
+      "apiVersion": 1,
+      "package": "dist/persona-tsundere/1.0.1/a237862309e5e080c8d95cd3aaaf41497e852ccc508b41e920bf001762db1934.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/persona-tsundere/1.0.1/a237862309e5e080c8d95cd3aaaf41497e852ccc508b41e920bf001762db1934.zip",
+      "sha256": "a237862309e5e080c8d95cd3aaaf41497e852ccc508b41e920bf001762db1934"
+    },
+    {
+      "id": "startup-live-preview",
+      "name": "开播与画面预览",
+      "version": "1.0.0",
+      "author": "DaFeiYu-Live",
+      "description": "启动正式主播、打开OBS并打开预览页。所有动作仍经过启动器正常检查。",
+      "type": "startup",
+      "homepage": "",
+      "repository": "",
+      "license": "MIT",
+      "tags": [
+        "数据插件",
+        "启动预设"
+      ],
+      "readme": "# 开播与画面预览\n\n启动正式主播、打开OBS并打开预览页。所有动作仍经过启动器正常检查。\n\n- ID：`startup-live-preview`；版本 `1.0.0`；`type=startup`；`apiVersion=1`。\n- 纯 JSON 数据预设，无 Python 入口、依赖、权限声明、命令、游戏启动或 URL 动作。\n- 只在支持数据插件的新版启动器中由用户选择并执行；安装、校验、更新或构建不会执行预设。\n- 正式主播模式仍需通过正常配置和环境检查；打开 OBS/预览仍经过启动器标准流程，不跳过已有检查，不代替推流确认。\n\n```json\n{\n  \"schema\": 1,\n  \"openObs\": true,\n  \"openPreview\": true,\n  \"hostMode\": \"live\"\n}\n```\n\n`hostMode=preview` 为离线预览，`hostMode=live` 为正式主播模式；`openObs/openPreview` 决定是否打开 OBS 和画面预览。数据格式见市场根目录 `DATA_PLUGIN_SCHEMA.md`。许可见本目录 `LICENSE`（MIT）。\n",
+      "apiVersion": 1,
+      "package": "dist/startup-live-preview/1.0.0/4dce4bc82397fbd60d73a879c4b61eddf4878d5c72ab5bd85a5c29becc0477f8.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/startup-live-preview/1.0.0/4dce4bc82397fbd60d73a879c4b61eddf4878d5c72ab5bd85a5c29becc0477f8.zip",
+      "sha256": "4dce4bc82397fbd60d73a879c4b61eddf4878d5c72ab5bd85a5c29becc0477f8",
+      "file": "startup.json"
+    },
+    {
+      "id": "startup-preview",
+      "name": "离线预览",
+      "version": "1.0.0",
+      "author": "DaFeiYu-Live",
+      "description": "启动离线预览主播并打开预览页，不打开OBS。",
+      "type": "startup",
+      "homepage": "",
+      "repository": "",
+      "license": "MIT",
+      "tags": [
+        "数据插件",
+        "启动预设"
+      ],
+      "readme": "# 离线预览\n\n启动离线预览主播并打开预览页，不打开OBS。\n\n- ID：`startup-preview`；版本 `1.0.0`；`type=startup`；`apiVersion=1`。\n- 纯 JSON 数据预设，无 Python 入口、依赖、权限声明、命令、游戏启动或 URL 动作。\n- 只在支持数据插件的新版启动器中由用户选择并执行；安装、校验、更新或构建不会执行预设。\n- 正式主播模式仍需通过正常配置和环境检查；打开 OBS/预览仍经过启动器标准流程，不跳过已有检查，不代替推流确认。\n\n```json\n{\n  \"schema\": 1,\n  \"openObs\": false,\n  \"openPreview\": true,\n  \"hostMode\": \"preview\"\n}\n```\n\n`hostMode=preview` 为离线预览，`hostMode=live` 为正式主播模式；`openObs/openPreview` 决定是否打开 OBS 和画面预览。数据格式见市场根目录 `DATA_PLUGIN_SCHEMA.md`。许可见本目录 `LICENSE`（MIT）。\n",
+      "apiVersion": 1,
+      "package": "dist/startup-preview/1.0.0/5ecdc065b94c205aab9b51e5ff8ea61acf3278cf0264a5ce1e21c45af53a1869.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/startup-preview/1.0.0/5ecdc065b94c205aab9b51e5ff8ea61acf3278cf0264a5ce1e21c45af53a1869.zip",
+      "sha256": "5ecdc065b94c205aab9b51e5ff8ea61acf3278cf0264a5ce1e21c45af53a1869",
+      "file": "startup.json"
+    },
+    {
+      "id": "startup-radio",
+      "name": "电台模式",
+      "version": "1.0.0",
+      "author": "DaFeiYu-Live",
+      "description": "启动正式主播，不打开OBS或画面预览。",
+      "type": "startup",
+      "homepage": "",
+      "repository": "",
+      "license": "MIT",
+      "tags": [
+        "数据插件",
+        "启动预设"
+      ],
+      "readme": "# 电台模式\n\n启动正式主播，不打开OBS或画面预览。\n\n- ID：`startup-radio`；版本 `1.0.0`；`type=startup`；`apiVersion=1`。\n- 纯 JSON 数据预设，无 Python 入口、依赖、权限声明、命令、游戏启动或 URL 动作。\n- 只在支持数据插件的新版启动器中由用户选择并执行；安装、校验、更新或构建不会执行预设。\n- 正式主播模式仍需通过正常配置和环境检查；打开 OBS/预览仍经过启动器标准流程，不跳过已有检查，不代替推流确认。\n\n```json\n{\n  \"schema\": 1,\n  \"openObs\": false,\n  \"openPreview\": false,\n  \"hostMode\": \"live\"\n}\n```\n\n`hostMode=preview` 为离线预览，`hostMode=live` 为正式主播模式；`openObs/openPreview` 决定是否打开 OBS 和画面预览。数据格式见市场根目录 `DATA_PLUGIN_SCHEMA.md`。许可见本目录 `LICENSE`（MIT）。\n",
+      "apiVersion": 1,
+      "package": "dist/startup-radio/1.0.0/7ef62a3ca9d54acaf181dd8e76e7f5c2dfef91b8b76af3ac020b80b000b5bccb.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/startup-radio/1.0.0/7ef62a3ca9d54acaf181dd8e76e7f5c2dfef91b8b76af3ac020b80b000b5bccb.zip",
+      "sha256": "7ef62a3ca9d54acaf181dd8e76e7f5c2dfef91b8b76af3ac020b80b000b5bccb",
+      "file": "startup.json"
+    },
+    {
+      "id": "stream-welcome",
+      "name": "开播轻问候",
+      "version": "1.0.0",
+      "author": "DaFeiYu-Live contributors",
+      "description": "开播 30 秒后短暂欢迎新观众，每场至多一次，失败限频重试，过期不补播。",
+      "type": "python",
+      "homepage": "https://github.com/cv-superding/DaFeiYu-Live",
+      "repository": "https://github.com/cv-superding/DaFeiYu-Live-Plugin-market/tree/main/plugins/general/stream-welcome",
+      "license": "MIT",
+      "tags": [
+        "直播",
+        "问候",
+        "低频"
+      ],
+      "readme": "# 开播轻问候\n\n可独立安装的 Python API 1 插件，仅声明 `speak` 权限，无额外依赖。\n\n## 行为\n\n- 收到 `on_stream_start` 后，使用 `time.monotonic()` 计时；30 秒后在下一次宿主 `on_tick` 提交一句欢迎话题。\n- 每场至多成功入队一次；重复 start（包括不同 source）不重置会话。跨场保留 5 分钟成功入队冷却，避免反复开关直播刷屏。\n- 欢迎窗口为开播后 180 秒，截止边界即过期；延迟 tick 或冷却超过窗口就放弃，不补播。\n- 不含弹幕事件处理，因此没有消息 ID 缓存需求；会话去重和每次尝试唯一的 scheduler key 分别处理重复开播和队列重试。\n- 宿主已有自己的开场白；这是可选的延后补充问候，而非替换开场白。若内容重复，可单独停用本插件。\n\n## 调度、失败与过期\n\n复用宿主 `setup(ctx)` 返回钩子及 `ctx.offer`，不创建任务、线程、循环计时器或新调度器。priority=65，低于现有开场/游戏紧急话题优先级。\n\n`offer=False` 或抛异常时不提交“本场已入队”和成功冷却，候选保留至原始截止时间；每次尝试相隔至少 30 秒，异常交给宿主隔离及记录。每次尝试使用新 key，因为宿主可能先记录 key 再返回队列拒绝。TTL 是 `min(45 秒, 原始窗口剩余时间)`，重试不延长有效期。\n\n`offer=True` 仅表示已入队，不代表已播放。之后被驱逐或过期不会重新提交，以免重复讲话。下播立即停止新提交并清除本地会话；已入宿主队列的话题只能依赖 TTL，当前 speak-only 契约不支持主动撤回。重启不保留状态；恢复中的直播没有 start 钩子时保持安静，不猜测开播时刻。多个插件的总播放节奏仍由宿主 scheduler 控制。\n\n安装、导入、setup 不提交话题，不运行外部命令、不访问网络、不读写配置/文件，也不访问 status/memory/scheduler 原始对象。只有用户启用并收到开播事件后才工作。\n\n## 测试与安装\n\n从市场根目录执行（测试使用固定时钟，不连接直播间、不调用模型）：\n\n```bash\npython -I -B -m unittest discover -s tests -p test_stream_utilities.py -v\npython -I -B -m unittest discover -s tests -v\npython -I -B tools/build_catalog.py --check\n```\n\n可设置 `DAFEIYU_HOST_ROOT` 为宿主仓库绝对路径，额外运行真实 PluginContext/PluginManager/Scheduler 队列契约测试。未设置时只跳过三个宿主集成测试。\n\n通过市场已有 `--build --output-dir <临时目录>` 生成本地 catalog 和 ZIP 后，按宿主现有市场安装流程安装并手动启用、重启；本插件不自动安装或启用。无 GUI 配置；修改源码常量需要按市场不可变发布规则提升版本。\n\n## 来源与许可证\n\n实现独立编写，未复制第三方实现、未引入第三方库或 GPL 代码。新插件采用 [MIT](LICENSE)。以下仅为设计参考，原项目许可证和版权仍归原作者：\n\n- [TwitchIO 冷却窗口/令牌设计](https://github.com/TwitchIO/TwitchIO/blob/7f38e6ef18f4f93b6de53dba17dceff82d791f21/twitchio/ext/commands/cooldowns.py)，[MIT 原文](https://github.com/TwitchIO/TwitchIO/blob/7f38e6ef18f4f93b6de53dba17dceff82d791f21/LICENSE)，Copyright (c) 2017 - Present TwitchIO, PythonistaGuild。\n- [cachetools 有界 TTLCache / 单调时钟 / 过期清理](https://github.com/tkem/cachetools/blob/f281fbf9b3d403586327ef559dba546b114bda2d/src/cachetools/__init__.py)，[MIT 原文](https://github.com/tkem/cachetools/blob/f281fbf9b3d403586327ef559dba546b114bda2d/LICENSE)，Copyright (c) 2014-2026 Thomas Kemmer。\n\n不宣称跨进程 exactly-once 或已播放回执；真实直播及语音播放验收未执行。\n",
+      "apiVersion": 1,
+      "package": "dist/stream-welcome/1.0.0/c1a0e7ee8097a5800e773aea66579652c40e432da59026b63310cd29c269abcc.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/stream-welcome/1.0.0/c1a0e7ee8097a5800e773aea66579652c40e432da59026b63310cd29c269abcc.zip",
+      "sha256": "c1a0e7ee8097a5800e773aea66579652c40e432da59026b63310cd29c269abcc",
+      "permissions": [
+        "speak"
+      ]
+    },
+    {
+      "id": "theme-dark",
+      "name": "深色",
+      "version": "1.0.0",
+      "author": "DaFeiYu-Live",
+      "description": "深灰背景与浅色强调，完整24色令牌，按钮文字由启动器派生黑白前景。",
+      "type": "theme",
+      "homepage": "",
+      "repository": "",
+      "license": "MIT",
+      "tags": [
+        "数据插件",
+        "主题"
+      ],
+      "readme": "# 深色主题\n\n深灰基础背景、浅色文字与浅蓝强调，适合夜间工作。\n\n- ID：`theme-dark`；版本 `1.0.0`；`type=theme`；`apiVersion=1`。\n- `theme.json` 只提供 schema 1 的完整 24 个颜色令牌，不包含 CSS、脚本、网络资源或 Python 入口。\n- 在支持数据插件的新版启动器中安装后选择并应用此主题；安装/更新本身不导入或执行包内文件，也不会修改主播或游戏配置。\n- 三档文字和强调/语义色对基础背景与软背景均达到至少 4.5:1 对比度。按钮文字由新版宿主从黑/白选取高对比前景，载荷不新增令牌。\n- 仅影响启动器配色，不修改 OBS、直播画面、模型凭据或任意文件路径；可随时在启动器切回默认配色。\n\n数据格式见市场根目录 `DATA_PLUGIN_SCHEMA.md`。许可见本目录 `LICENSE`（MIT）。\n",
+      "apiVersion": 1,
+      "package": "dist/theme-dark/1.0.0/c5d08f24872c5dd1b3a0017a4ace18a907e24f8496361293436d27f2b38c23cc.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/theme-dark/1.0.0/c5d08f24872c5dd1b3a0017a4ace18a907e24f8496361293436d27f2b38c23cc.zip",
+      "sha256": "c5d08f24872c5dd1b3a0017a4ace18a907e24f8496361293436d27f2b38c23cc",
+      "file": "theme.json"
+    },
+    {
+      "id": "theme-default",
+      "name": "默认浅色",
+      "version": "1.0.0",
+      "author": "DaFeiYu-Live",
+      "description": "明亮的默认蓝色主题，完整24色令牌，保持文字和状态信息可读。",
+      "type": "theme",
+      "homepage": "",
+      "repository": "",
+      "license": "MIT",
+      "tags": [
+        "数据插件",
+        "主题"
+      ],
+      "readme": "# 默认浅色主题\n\n浅灰基础背景、深色文字与蓝色强调，适合日常明亮环境。\n\n- ID：`theme-default`；版本 `1.0.0`；`type=theme`；`apiVersion=1`。\n- `theme.json` 只提供 schema 1 的完整 24 个颜色令牌，不包含 CSS、脚本、网络资源或 Python 入口。\n- 在支持数据插件的新版启动器中安装后选择并应用此主题；安装/更新本身不导入或执行包内文件，也不会修改主播或游戏配置。\n- 三档文字和强调/语义色对基础背景与软背景均达到至少 4.5:1 对比度。按钮文字由新版宿主从黑/白选取高对比前景，载荷不新增令牌。\n- 仅影响启动器配色，不修改 OBS、直播画面、模型凭据或任意文件路径；可随时在启动器切回默认配色。\n\n数据格式见市场根目录 `DATA_PLUGIN_SCHEMA.md`。许可见本目录 `LICENSE`（MIT）。\n",
+      "apiVersion": 1,
+      "package": "dist/theme-default/1.0.0/b3fe23e3b90ee6f6443f359da1fabc3284c894c1c6e7b95d4f56907e4b039986.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/theme-default/1.0.0/b3fe23e3b90ee6f6443f359da1fabc3284c894c1c6e7b95d4f56907e4b039986.zip",
+      "sha256": "b3fe23e3b90ee6f6443f359da1fabc3284c894c1c6e7b95d4f56907e4b039986",
+      "file": "theme.json"
+    },
+    {
+      "id": "theme-forest",
+      "name": "森林绿",
+      "version": "1.0.0",
+      "author": "DaFeiYu-Live",
+      "description": "低饱和浅绿背景与深绿强调，完整24色令牌，兼顾文字与语义状态对比度。",
+      "type": "theme",
+      "homepage": "",
+      "repository": "",
+      "license": "MIT",
+      "tags": [
+        "数据插件",
+        "主题"
+      ],
+      "readme": "# 森林绿主题\n\n浅绿基础背景、深绿强调，保留清晰的成功、提醒和错误状态。\n\n- ID：`theme-forest`；版本 `1.0.0`；`type=theme`；`apiVersion=1`。\n- `theme.json` 只提供 schema 1 的完整 24 个颜色令牌，不包含 CSS、脚本、网络资源或 Python 入口。\n- 在支持数据插件的新版启动器中安装后选择并应用此主题；安装/更新本身不导入或执行包内文件，也不会修改主播或游戏配置。\n- 三档文字和强调/语义色对基础背景与软背景均达到至少 4.5:1 对比度。按钮文字由新版宿主从黑/白选取高对比前景，载荷不新增令牌。\n- 仅影响启动器配色，不修改 OBS、直播画面、模型凭据或任意文件路径；可随时在启动器切回默认配色。\n\n数据格式见市场根目录 `DATA_PLUGIN_SCHEMA.md`。许可见本目录 `LICENSE`（MIT）。\n",
+      "apiVersion": 1,
+      "package": "dist/theme-forest/1.0.0/930eef3543225ad5e0d4a19923dd1c5772f13dc06a06daf09977d80f96e07ccd.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/theme-forest/1.0.0/930eef3543225ad5e0d4a19923dd1c5772f13dc06a06daf09977d80f96e07ccd.zip",
+      "sha256": "930eef3543225ad5e0d4a19923dd1c5772f13dc06a06daf09977d80f96e07ccd",
+      "file": "theme.json"
+    },
+    {
+      "id": "theme-high-contrast",
+      "name": "高对比度",
+      "version": "1.0.0",
+      "author": "DaFeiYu-Live",
+      "description": "黑色文字、清晰边界与高对比语义色，完整24色令牌。",
+      "type": "theme",
+      "homepage": "",
+      "repository": "",
+      "license": "MIT",
+      "tags": [
+        "数据插件",
+        "主题"
+      ],
+      "readme": "# 高对比度主题\n\n黑色文字、明显边界与高对比状态色，适合需要更清晰信息区分的场景。\n\n- ID：`theme-high-contrast`；版本 `1.0.0`；`type=theme`；`apiVersion=1`。\n- `theme.json` 只提供 schema 1 的完整 24 个颜色令牌，不包含 CSS、脚本、网络资源或 Python 入口。\n- 在支持数据插件的新版启动器中安装后选择并应用此主题；安装/更新本身不导入或执行包内文件，也不会修改主播或游戏配置。\n- 三档文字和强调/语义色对基础背景与软背景均达到至少 4.5:1 对比度。按钮文字由新版宿主从黑/白选取高对比前景，载荷不新增令牌。\n- 仅影响启动器配色，不修改 OBS、直播画面、模型凭据或任意文件路径；可随时在启动器切回默认配色。\n\n数据格式见市场根目录 `DATA_PLUGIN_SCHEMA.md`。许可见本目录 `LICENSE`（MIT）。\n",
+      "apiVersion": 1,
+      "package": "dist/theme-high-contrast/1.0.0/d969e68506abec9ec39431e77b1d50d004235c669ea6ae01e0ac81641ccd146d.zip",
+      "download": "https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/dist/theme-high-contrast/1.0.0/d969e68506abec9ec39431e77b1d50d004235c669ea6ae01e0ac81641ccd146d.zip",
+      "sha256": "d969e68506abec9ec39431e77b1d50d004235c669ea6ae01e0ac81641ccd146d",
+      "file": "theme.json"
     }
   ]
 }

@@ -1,0 +1,3 @@
+# Immutable ZIPs contain exact source bytes; checkout must not rewrite them.
+plugins/** -text
+dist/** -text

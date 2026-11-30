@@ -1,0 +1,85 @@
+name: Check market
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate sources without writing releases
+        run: python -B tools/build_catalog.py --check
+      # aiohttp is a test-only dependency for the offline HTTP/SSE adapter fixtures.
+      # Host integration is optional; CI never clones the private host repository.
+      - name: Install offline adapter test dependency
+        run: python -m pip install "aiohttp>=3.10,<4"
+      - name: Run market tests (offline fixtures; optional host cases skip)
+        run: python -B -m unittest discover -s tests -v
+      - name: Build twice in temporary directories and verify packages
+        shell: bash
+        run: |
+          python -B tools/build_catalog.py --build --output-dir "${RUNNER_TEMP}/market-build-a"
+          python -B tools/build_catalog.py --build --output-dir "${RUNNER_TEMP}/market-build-b"
+          python -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path, PurePosixPath
+          import zipfile
+          a = Path(os.environ['RUNNER_TEMP']) / 'market-build-a'
+          b = Path(os.environ['RUNNER_TEMP']) / 'market-build-b'
+          sources = {}
+          for path in sorted(Path('plugins').glob('*/*/plugin.json')):
+              manifest = json.loads(path.read_text(encoding='utf-8'))
+              assert manifest['id'] not in sources, f'Duplicate source ID: {path}'
+              sources[manifest['id']] = manifest
+          required_types = {'python', 'game', 'persona', 'theme', 'startup'}
+          assert sources, 'No source packages found'
+          assert required_types <= {item['type'] for item in sources.values()}
+          assert (a / 'catalog.json').read_bytes() == (b / 'catalog.json').read_bytes()
+          catalog = json.loads((a / 'catalog.json').read_text(encoding='utf-8'))
+          assert catalog['schema'] == 1
+          items = catalog['plugins']
+          ids = [item['id'] for item in items]
+          assert len(ids) == len(set(ids)), 'Duplicate catalog IDs'
+          assert set(ids) == set(sources), 'Catalog/source package mismatch'
+          expected_packages = set()
+          for item in items:
+              manifest = sources[item['id']]
+              assert all(item[key] == manifest[key] for key in ('id', 'type', 'version'))
+              assert item['apiVersion'] == manifest.get('apiVersion', 1) == 1
+              relative = item['package']
+              assert relative == f'dist/{item["id"]}/{item["version"]}/{item["sha256"]}.zip'
+              assert item['download'].endswith('/main/' + relative)
+              expected_packages.add(relative)
+              content = (a / relative).read_bytes()
+              assert content == (b / relative).read_bytes()
+              assert hashlib.sha256(content).hexdigest() == item['sha256']
+              with zipfile.ZipFile(a / relative) as archive:
+                  names = archive.namelist()
+                  assert names == sorted(set(names)), 'Unsorted or duplicate ZIP members'
+                  assert 'plugin.json' in names
+                  assert json.loads(archive.read('plugin.json')) == manifest
+                  for info in archive.infolist():
+                      member = PurePosixPath(info.filename)
+                      assert not member.is_absolute() and '..' not in member.parts
+                      assert '\\' not in info.filename and ':' not in info.filename
+                      assert info.date_time == (1980, 1, 1, 0, 0, 0)
+                      assert info.create_system == 3 and info.external_attr >> 16 == 0o100644
+          for output in (a, b):
+              assert {path.relative_to(output).as_posix()
+                      for path in output.rglob('*.zip')} == expected_packages
+          print(f'Verified {len(items)} deterministic content-addressed ZIPs '
+                f'across {len(required_types)} required package types')
+          PY
