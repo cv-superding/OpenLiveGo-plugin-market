@@ -22,10 +22,14 @@
 
 - `type` 必须是 `theme` 或 `startup`；`file` 必须引用包内已存在的安全相对 POSIX `.json` 文件。
 - API 当前为整数 `1`，`true` 和字符串 `"1"` 不接受。版本遵循 builder 的 SemVer 规则；随附七包初始版本都是 `1.0.0`。
-- 清单字段白名单为 `id/name/version/apiVersion/author/description/type/file/tags/homepage/repository/license/readmeFile`。
+- 清单字段白名单为 `id/name/version/apiVersion/author/description/type/file/tags/homepage/repository/license/readmeFile/icon`（`icon` 可选）。
 - `entry`、`requirements`、`permissions`、`game`、命令、脚本、URL 动作以及其他未知字段均拒绝；即使这些禁止字段为空也不接受。
-- 发布成员仅允许 `plugin.json`、被 `file` 引用的载荷、`README.md`（或 `readmeFile` 引用的 Markdown）、`LICENSE`、`LICENSE.txt`、`LICENSE.md`。其他 JSON、Python、JS、CSS、二进制或额外文件不会作为数据包发布。
+- 发布成员仅允许 `plugin.json`、被 `file` 引用的载荷、`README.md`（或 `readmeFile` 引用的 Markdown）、`LICENSE`、`LICENSE.txt`、`LICENSE.md`；文件白名单还可包含已声明的包根 `icon.png`。除该图标外，其他 JSON、Python、JS、CSS、二进制或额外文件不会作为数据包发布。
 - 沿用 builder 的符号链接/junction、路径越界、重复 ID 和 Windows 不安全文件名检查；私有、生成和开发文件仍按既有规则排除。
+
+可选 `icon` 只能是字符串固定相对文件名 `"icon.png"`，引用随包 PNG 常规文件，不接受 URL、其他路径或符号链接/junction。文件须为有效 PNG，大小 ≤ **128 KiB（131,072 字节）**，尺寸 ≤ **512 × 512 像素**；相同协议适用于 `game` / `python` / `persona` / `theme` / `startup`，不放宽数据包的 `entry`、依赖或执行权限禁令。
+
+图标缺省、缺失或无效不阻塞插件本身，启动器仅回退为文本首字。启动器使用 market API 返回且经过宿主专用图标校验的 `icon_data`（`data:image/png;base64,...`）渲染，不得直接把 manifest 的 `icon` 路径作为 URL；`icon_data` 是展示数据，不是数据包 manifest 或 JSON 载荷字段。市场构建与宿主读取的 `catalog.json` 总大小（含 `icon_data`）均不得超过 **2,000,000 字节**。
 
 ## JSON 载荷通用规则
 

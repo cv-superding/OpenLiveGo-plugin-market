@@ -37,6 +37,10 @@ ETS2、ATS、Minecraft 三个新增游戏适配器只读取独立桥接端或服
 
 `repository` / `homepage` 会显示在插件详情里并可直接跳转浏览器；`readmeFile` 默认 `README.md`。
 
+可选图标：`game` / `python` / `persona` / `theme` / `startup` 均可声明 `icon`，但值只能是字符串固定相对文件名 `"icon.png"`，引用包根目录随包提供的 PNG 常规文件，不接受 URL、其他路径或符号链接/junction。文件须为有效 PNG，大小 ≤ **128 KiB（131,072 字节）**，尺寸 ≤ **512 × 512 像素**。
+
+图标缺省、缺失或无效不阻塞插件本身，启动器仅回退为文本首字。启动器使用 market API 返回且经过宿主专用图标校验的 `icon_data`（`data:image/png;base64,...`）渲染，不得直接把 manifest 的 `icon` 路径作为 URL。`theme` / `startup` 的文件白名单可包含已声明的 `icon.png`，但不放宽 `entry`、依赖或执行权限的禁令。市场构建与宿主读取的 `catalog.json` 总大小（含 `icon_data`）均不得超过 **2,000,000 字节**。
+
 当前 `PLUGIN_API_VERSION = 1`。`apiVersion` 必须为整数 `1`（不是字符串或布尔值），未声明时按兼容默认值 `1` 处理。不兼容 API 的候选可以显示，但不能安装。`version` 必须是合法 SemVer；任何发布内容（包括 manifest/README）变化都需提升版本，不能覆盖相同 ID/版本。各包以自身 manifest 为准，不采用统一版本号。
 
 可选 `permissions` 是不重复的字符串数组，仅接受 `speak`、`memory`、`status`，构建时原样透传。**不声明**保留可信旧插件的完整 ctx 兼容语义；显式 `[]` 会限制能力，不能将缺省字段自动补成空数组。权限声明不是进程级沙箱。

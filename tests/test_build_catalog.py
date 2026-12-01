@@ -1,22 +1,38 @@
 """Standard-library integration tests; plugin code is never imported or executed."""
 from __future__ import annotations
 
+import base64
 import hashlib
+import io
 import importlib.util
 import json
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
+import zlib
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'tools' / 'build_catalog.py'
 SPEC = importlib.util.spec_from_file_location('market_builder', SCRIPT)
 builder = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(builder)
+
+
+def make_png(width=1, height=1, padding=0, *, idat=None):
+    """Real RGBA PNG fixture, including checksums and compressed scanlines."""
+    def chunk(kind, data):
+        return (struct.pack('>I', len(data)) + kind + data +
+                struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff))
+    header = struct.pack('>IIBBBBB', width, height, 8, 6, 0, 0, 0)
+    pixels = (b'\x00' + b'\x20\x60\xa0\xff' * width) * height
+    extra = chunk(b'tEXt', b'Note\x00' + b'x' * (padding - 17)) if padding else b''
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) + extra +
+            chunk(b'IDAT', zlib.compress(pixels) if idat is None else idat) + chunk(b'IEND', b''))
 
 
 class BuildCatalogTests(unittest.TestCase):
@@ -72,6 +88,39 @@ class BuildCatalogTests(unittest.TestCase):
         self.assertNotEqual(self.run_cli('--output-dir', str(self.output)).returncode, 0)
         self.assertNotEqual(self.run_cli('--check', '--output-dir', str(self.output)).returncode, 0)
 
+    def test_catalog_size_limit_rejects_check_and_build_before_creating_output(self):
+        self.change(description='x' * 2000000)
+        before = {p.relative_to(self.root).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+                  for p in self.root.rglob('*') if p.is_file()}
+        for args in (('--check',), ('--build', '--output-dir', str(self.output))):
+            with self.subTest(action=args[0]):
+                result = self.run_cli(*args)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('2,000,000', result.stderr)
+                self.assertFalse(self.output.exists())
+                self.assertFalse((self.root / 'catalog.json').exists())
+                self.assertFalse((self.root / 'dist').exists())
+        after = {p.relative_to(self.root).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+                 for p in self.root.rglob('*') if p.is_file()}
+        self.assertEqual(after, before)
+
+    def test_catalog_size_limit_accepts_exactly_two_million_bytes_then_preserves_old_output(self):
+        self.build()
+        base_size = (self.output / 'catalog.json').stat().st_size
+        self.change(version='1.0.2', description='x' * (2000000 - base_size))
+        self.build()
+        self.assertEqual((self.output / 'catalog.json').stat().st_size, 2000000)
+        before = {p.relative_to(self.output).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+                  for p in self.output.rglob('*') if p.is_file()}
+        self.change(version='1.0.3', description='x' * (2000001 - base_size))
+        for check in (True, False):
+            with self.subTest(check=check):
+                with self.assertRaisesRegex(builder.ValidationError, '2,000,000'):
+                    builder.build(self.root, self.output, check=check)
+        after = {p.relative_to(self.output).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+                 for p in self.output.rglob('*') if p.is_file()}
+        self.assertEqual(after, before)
+
     def test_validates_every_plugin_before_creating_output(self):
         self.plugin('z-invalid', entry='../outside.py')
         result = self.run_cli('--build', '--output-dir', str(self.output))
@@ -104,6 +153,135 @@ class BuildCatalogTests(unittest.TestCase):
                 result = self.run_cli('--check')
                 self.assertNotEqual(result.returncode, 0, changes)
                 self.assertFalse((self.root / 'dist').exists())
+
+    def test_declared_icon_is_embedded_from_exact_archived_bytes(self):
+        image = make_png(256, 256)
+        (self.folder / 'icon.png').write_bytes(image)
+        self.change(icon='icon.png')
+        item = self.build()['plugins'][0]
+        self.assertIn('icon', item)
+        self.assertEqual(item['icon'], 'icon.png')
+        self.assertEqual(item['icon_data'], 'data:image/png;base64,' +
+                         base64.b64encode(image).decode('ascii'))
+        with zipfile.ZipFile(self.output / item['package']) as archive:
+            self.assertEqual(archive.read('icon.png'), image)
+            self.assertEqual(archive.namelist(),
+                             ['README.md', 'icon.png', 'plugin.json', 'plugin.py'])
+
+    def test_legacy_package_without_icon_omits_both_catalog_fields(self):
+        item = self.build()['plugins'][0]
+        self.assertNotIn('icon', item)
+        self.assertNotIn('icon_data', item)
+
+    def test_icon_accepts_only_fixed_local_filename_and_requires_member(self):
+        (self.folder / 'icon.png').write_bytes(make_png())
+        for value in ('', None, [], True, 'other.png', 'ICON.PNG', './icon.png',
+                      '../icon.png', '/icon.png', 'nested/icon.png', 'nested\\icon.png',
+                      'https://example.test/icon.png', 'data:image/png;base64,AAAA'):
+            with self.subTest(icon=value):
+                self.change(icon=value)
+                with self.assertRaises(builder.ValidationError):
+                    builder.validate_all(self.root)
+        self.change(icon='icon.png')
+        (self.folder / 'icon.png').unlink()
+        with self.assertRaises(builder.ValidationError):
+            builder.validate_all(self.root)
+        self.assertFalse(self.output.exists())
+
+    def test_icon_validates_png_structure_checksum_and_positive_dimensions(self):
+        image = make_png()
+        bad_crc = bytearray(image)
+        bad_crc[29] ^= 1
+        zero_width = bytearray(image)
+        zero_width[16:20] = b'\x00' * 4
+        zero_width[29:33] = struct.pack('>I', zlib.crc32(zero_width[12:29]) & 0xffffffff)
+        self.change(icon='icon.png')
+        for raw in (b'', b'<svg onload="never execute"/>', image[:24], image[:-1],
+                    bytes(bad_crc), bytes(zero_width), image + b'not PNG',
+                    make_png(513, 1), make_png(1, 513)):
+            with self.subTest(image=raw[:24], size=len(raw)):
+                (self.folder / 'icon.png').write_bytes(raw)
+                with self.assertRaises(builder.ValidationError):
+                    builder.validate_all(self.root)
+
+    def test_icon_rejects_non_zlib_idat_with_valid_chunk_crc(self):
+        self.change(icon='icon.png')
+        (self.folder / 'icon.png').write_bytes(make_png(idat=b'not-zlib'))
+        with self.assertRaises(builder.ValidationError):
+            builder.validate_all(self.root)
+
+    def test_icon_rejects_short_pixel_scanline_with_valid_chunk_crc(self):
+        self.change(icon='icon.png')
+        (self.folder / 'icon.png').write_bytes(make_png(idat=zlib.compress(b'\x00\x20\x60\xa0')))
+        with self.assertRaises(builder.ValidationError):
+            builder.validate_all(self.root)
+
+    def test_icon_rejects_filter_five_with_valid_chunk_crc(self):
+        self.change(icon='icon.png')
+        (self.folder / 'icon.png').write_bytes(make_png(idat=zlib.compress(b'\x05\x20\x60\xa0\xff')))
+        with self.assertRaises(builder.ValidationError):
+            builder.validate_all(self.root)
+
+    def test_icon_accepts_512_pixels_and_exactly_128_kib_but_not_one_more_byte(self):
+        image = make_png(512, 512)
+        image = make_png(512, 512, padding=131072 - len(image))
+        self.assertEqual(len(image), 131072)
+        self.change(icon='icon.png')
+        (self.folder / 'icon.png').write_bytes(image)
+        item = self.build()['plugins'][0]
+        self.assertIn('icon_data', item)
+        self.assertEqual(base64.b64decode(item['icon_data'].split(',', 1)[1]), image)
+        (self.folder / 'icon.png').write_bytes(image + b'x')
+        with self.assertRaises(builder.ValidationError):
+            builder.validate_all(self.root)
+
+    def test_icon_changed_after_validation_is_rejected_before_packaging(self):
+        self.change(icon='icon.png')
+        (self.folder / 'icon.png').write_bytes(make_png())
+        validated = builder.validate_all(self.root)
+        (self.folder / 'icon.png').write_bytes(b'not a PNG')
+        with self.assertRaises(builder.ValidationError):
+            builder.prepare_releases(validated)
+        self.assertFalse(self.output.exists())
+
+    def test_icon_manifest_changed_after_validation_is_rejected(self):
+        self.change(icon='icon.png')
+        (self.folder / 'icon.png').write_bytes(make_png())
+        validated = builder.validate_all(self.root)
+        self.change(icon='https://example.test/icon.png')
+        with self.assertRaises(builder.ValidationError):
+            builder.prepare_releases(validated)
+
+    def test_icon_check_preserves_source_and_old_release_bytes_and_mtimes(self):
+        self.change(icon='icon.png')
+        (self.folder / 'icon.png').write_bytes(make_png())
+        result = self.run_cli('--build')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        before = {p.relative_to(self.root).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+                  for p in self.root.rglob('*') if p.is_file()}
+        result = self.run_cli('--check')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        after = {p.relative_to(self.root).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+                 for p in self.root.rglob('*') if p.is_file()}
+        self.assertEqual(after, before)
+        self.assertFalse(list(self.root.rglob('__pycache__')))
+
+    def test_icon_build_is_deterministic_and_keeps_legacy_zip(self):
+        legacy = self.build()['plugins'][0]
+        old_zip = (self.output / legacy['package']).read_bytes()
+        self.change(version='1.0.2', icon='icon.png')
+        (self.folder / 'icon.png').write_bytes(make_png())
+        first = self.build()['plugins'][0]
+        second_output = Path(self.tmp.name) / 'icon-output-two'
+        result = self.run_cli('--build', '--output-dir', str(second_output))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.output / 'catalog.json').read_bytes(),
+                         (second_output / 'catalog.json').read_bytes())
+        self.assertEqual((self.output / first['package']).read_bytes(),
+                         (second_output / first['package']).read_bytes())
+        self.assertEqual((self.output / legacy['package']).read_bytes(), old_zip)
+        with zipfile.ZipFile(io.BytesIO((self.output / first['package']).read_bytes())) as archive:
+            self.assertEqual(archive.read('icon.png'), make_png())
 
     def test_missing_api_version_defaults_to_one(self):
         manifest = json.loads((self.folder / 'plugin.json').read_text(encoding='utf-8'))
@@ -263,6 +441,28 @@ class BuildCatalogTests(unittest.TestCase):
             with self.assertRaises(builder.ValidationError):
                 builder.build(self.root, self.output)
         self.assertFalse(self.output.exists())
+
+
+class ShippedIconTests(unittest.TestCase):
+    def test_all_nineteen_releases_embed_only_their_declared_package_icon(self):
+        validated = builder.validate_all(SCRIPT.parents[1])
+        self.assertEqual(len(validated), 19)
+        for manifest, files, _ in validated:
+            with self.subTest(plugin=manifest['id']):
+                self.assertEqual(manifest.get('icon'), 'icon.png')
+                self.assertIn('icon.png', files)
+        for item, content in builder.prepare_releases(validated):
+            with self.subTest(plugin=item['id']):
+                self.assertIn('icon_data', item)
+                image = base64.b64decode(item['icon_data'].split(',', 1)[1], validate=True)
+                self.assertEqual(item['icon'], 'icon.png')
+                self.assertEqual(item['icon_data'], 'data:image/png;base64,' +
+                                 base64.b64encode(image).decode('ascii'))
+                self.assertEqual(hashlib.sha256(content).hexdigest(), item['sha256'])
+                with zipfile.ZipFile(io.BytesIO(content)) as archive:
+                    self.assertEqual(archive.read('icon.png'), image)
+                    self.assertFalse(any('contact-sheet' in name or 'generated-images' in name
+                                         for name in archive.namelist()))
 
 
 if __name__ == '__main__':

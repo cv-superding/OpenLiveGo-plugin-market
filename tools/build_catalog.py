@@ -5,6 +5,8 @@ No plugin entry point is imported or executed. Only --build writes output.
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import hashlib
 import importlib.util
 import io
@@ -13,13 +15,16 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
+import struct
 import sys
 import tempfile
 from urllib.parse import urlsplit
 import zipfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_API_VERSION = 1
+MAX_CATALOG_BYTES = 2000000
 PERMISSIONS = frozenset({'speak', 'memory', 'status'})
 RAW = 'https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main'
 SLUG = re.compile(r'[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z')
@@ -100,6 +105,89 @@ def source_files(folder):
     return files
 
 
+MAX_ICON_BYTES = 128 * 1024
+MAX_ICON_DIMENSION = 512
+
+
+def validate_icon_bytes(raw):
+    """Validate a complete, bounded PNG without loading image or plugin code."""
+    if len(raw) > MAX_ICON_BYTES:
+        raise ValidationError('icon.png exceeds 128 KiB')
+    if raw[:8] != b'\x89PNG\r\n\x1a\n':
+        raise ValidationError('icon.png must be a PNG image')
+    offset, seen, idat_closed = 8, set(), False
+    color = None
+    compressed = bytearray()
+    while offset + 12 <= len(raw):
+        size = struct.unpack_from('>I', raw, offset)[0]
+        kind = raw[offset + 4:offset + 8]
+        end = offset + 12 + size
+        if (end > len(raw) or not re.fullmatch(b'[A-Za-z]{4}', kind) or
+                kind[2] & 32):
+            raise ValidationError('icon.png has an invalid PNG chunk')
+        data = raw[offset + 8:end - 4]
+        checksum = struct.unpack_from('>I', raw, end - 4)[0]
+        if binascii.crc32(kind + data) & 0xffffffff != checksum:
+            raise ValidationError('icon.png has an invalid PNG checksum')
+        if not seen and kind != b'IHDR':
+            raise ValidationError('icon.png must begin with IHDR')
+        if kind == b'IHDR':
+            if seen or size != 13:
+                raise ValidationError('icon.png has an invalid IHDR')
+            width, height, depth, color, compression, filtering, interlace = struct.unpack('>IIBBBBB', data)
+            depths = {0: {1, 2, 4, 8, 16}, 2: {8, 16}, 3: {1, 2, 4, 8},
+                      4: {8, 16}, 6: {8, 16}}
+            if (not 1 <= width <= MAX_ICON_DIMENSION or
+                    not 1 <= height <= MAX_ICON_DIMENSION or
+                    depth not in depths.get(color, ()) or compression != 0 or
+                    filtering != 0 or interlace not in {0, 1}):
+                raise ValidationError('icon.png must be a valid PNG at most 512 x 512 pixels')
+        elif kind == b'PLTE':
+            if (kind in seen or b'IDAT' in seen or color in {0, 4} or
+                    size == 0 or size % 3 or size > 768):
+                raise ValidationError('icon.png has an invalid palette')
+        elif kind == b'IDAT':
+            if idat_closed or (color == 3 and b'PLTE' not in seen):
+                raise ValidationError('icon.png has invalid IDAT ordering')
+            compressed.extend(data)
+        elif kind == b'IEND':
+            if size or b'IDAT' not in seen or end != len(raw) or not compressed:
+                raise ValidationError('icon.png has an invalid IEND')
+            # Match the host's IHDR-derived inflation bound, including Adam7.
+            passes = ((0, 0, 1, 1),) if not interlace else (
+                (0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4),
+                (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2))
+            channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
+            rows = []
+            for x, y, dx, dy in passes:
+                w = max(0, (width - x + dx - 1) // dx)
+                h = max(0, (height - y + dy - 1) // dy)
+                if w and h:
+                    rows.extend([1 + (w * depth * channels[color] + 7) // 8] * h)
+            expected = sum(rows)
+            decoder = zlib.decompressobj()
+            try:
+                pixels = decoder.decompress(compressed, expected + 1)
+            except zlib.error as exc:
+                raise ValidationError('icon.png has an invalid PNG compression stream') from exc
+            if (len(pixels) != expected or not decoder.eof or
+                    decoder.unused_data or decoder.unconsumed_tail):
+                raise ValidationError('icon.png has invalid PNG pixel data length or stream')
+            position = 0
+            for row_size in rows:
+                if pixels[position] > 4:
+                    raise ValidationError('icon.png has an invalid PNG scanline filter')
+                position += row_size
+            return
+        elif not kind[0] & 32:
+            raise ValidationError('icon.png has an unknown critical PNG chunk')
+        if b'IDAT' in seen and kind != b'IDAT':
+            idat_closed = True
+        seen.add(kind)
+        offset = end
+    raise ValidationError('icon.png is truncated or missing IEND')
+
+
 def load_json(path):
     def pairs(items):
         result = {}
@@ -137,7 +225,7 @@ _DATA_RULES = None
 DATA_TYPES = frozenset({'theme', 'startup'})
 DATA_MANIFEST_FIELDS = frozenset({
     'id', 'name', 'version', 'apiVersion', 'author', 'description', 'type',
-    'tags', 'homepage', 'repository', 'license', 'readmeFile', 'file',
+    'tags', 'homepage', 'repository', 'license', 'readmeFile', 'file', 'icon',
 })
 
 
@@ -182,6 +270,8 @@ def validate_data_files(manifest, files):
     # A data package consists only of its manifest, referenced payload and docs.
     allowed = {'plugin.json', manifest['file'], manifest.get('readmeFile', 'README.md'),
                'LICENSE', 'LICENSE.txt', 'LICENSE.md'}
+    if 'icon' in manifest:
+        allowed.add('icon.png')
     if set(files) - allowed:
         raise ValidationError(f'Data plugin has unexpected members: {sorted(set(files) - allowed)}')
     payload = files[manifest['file']]
@@ -245,6 +335,12 @@ def validate_manifest(manifest, files):
         raise ValidationError('game metadata is only valid for game plugins')
     if 'readmeFile' in manifest:
         reference('readmeFile', '.md')
+    if 'icon' in manifest:
+        if manifest['icon'] != 'icon.png' or 'icon.png' not in files:
+            raise ValidationError('icon must reference the included root file icon.png')
+        no_links(files['icon.png'])
+        with files['icon.png'].open('rb') as stream:
+            validate_icon_bytes(stream.read(MAX_ICON_BYTES + 1))
     if kind in DATA_TYPES:
         validate_data_files(manifest, files)
     return api
@@ -297,11 +393,22 @@ def prepare_releases(validated):
         contents = {}
         for relative, path in sorted(files.items()):
             no_links(path)
-            if manifest['type'] in DATA_TYPES and relative == manifest['file']:
+            if 'icon' in manifest and relative == 'icon.png':
+                with path.open('rb') as source:
+                    contents[relative] = source.read(MAX_ICON_BYTES + 1)
+            elif manifest['type'] in DATA_TYPES and relative == manifest['file']:
                 with path.open('rb') as source:
                     contents[relative] = source.read(data_rules().MAX_DATA_BYTES + 1)
             else:
                 contents[relative] = path.read_bytes()
+        if 'icon' in manifest:
+            validate_icon_bytes(contents['icon.png'])
+            try:
+                packed_manifest = json.loads(contents['plugin.json'].decode('utf-8-sig'))
+            except (ValueError, UnicodeError, RecursionError) as exc:
+                raise ValidationError(f'{manifest["id"]}: invalid manifest snapshot') from exc
+            if packed_manifest != manifest:
+                raise ValidationError(f'{manifest["id"]}: manifest changed during build')
         if manifest['type'] in DATA_TYPES:
             # Catch changed/oversized payloads and manifest rewrites between
             # validation and snapshotting; only these captured bytes are packed.
@@ -337,6 +444,9 @@ def prepare_releases(validated):
                 item[key] = manifest[key]
         if manifest['type'] in DATA_TYPES:
             item['file'] = manifest['file']
+        if 'icon' in manifest:
+            item['icon'] = 'icon.png'
+            item['icon_data'] = 'data:image/png;base64,' + base64.b64encode(contents['icon.png']).decode('ascii')
         releases.append((item, content))
     return releases
 
@@ -402,6 +512,10 @@ def atomic_write(path, data, immutable=False):
 def build(root, output, check=False):
     validated = validate_all(root)
     releases = prepare_releases(validated)
+    catalog = {'schema': 1, 'plugins': [item for item, _ in releases]}
+    catalog_bytes = (json.dumps(catalog, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
+    if len(catalog_bytes) > MAX_CATALOG_BYTES:
+        raise ValidationError(f'Catalog exceeds {MAX_CATALOG_BYTES:,} bytes: {len(catalog_bytes):,} bytes')
     # A temporary destination must not bypass already published source history.
     verify_output(root, releases)
     if output != root:
@@ -410,9 +524,7 @@ def build(root, output, check=False):
         return len(releases)
     for item, content in releases:
         atomic_write(output / item['package'], content, immutable=True)
-    catalog = {'schema': 1, 'plugins': [item for item, _ in releases]}
-    atomic_write(output / 'catalog.json',
-                 (json.dumps(catalog, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
+    atomic_write(output / 'catalog.json', catalog_bytes)
     return len(releases)
 
 

@@ -13,6 +13,8 @@ import tempfile
 import unittest
 import zipfile
 
+from test_build_catalog import make_png
+
 SCRIPT = Path(__file__).resolve().parents[1] / 'tools' / 'build_catalog.py'
 SPEC = importlib.util.spec_from_file_location('market_data_builder', SCRIPT)
 builder = importlib.util.module_from_spec(SPEC)
@@ -177,6 +179,50 @@ class DataPluginCatalogTests(unittest.TestCase):
                 with self.assertRaises(builder.ValidationError):
                     builder.validate_all(fixture)
 
+    def test_theme_and_startup_allow_only_the_declared_icon_member(self):
+        image = make_png()
+        for kind in ('theme', 'startup'):
+            with self.subTest(kind=kind):
+                fixture = Path(tempfile.mkdtemp()) / 'market'
+                self.addCleanup(shutil.rmtree, fixture.parent, True)
+                payload = {'schema': 1, 'hostMode': 'preview'} if kind == 'startup' else None
+                populate_single(fixture, kind=kind, field='icon', extra='icon.png', payload=payload)
+                folder = next((fixture / 'plugins').rglob('plugin.json')).parent
+                (folder / 'icon.png').write_bytes(image)
+                output = fixture.parent / 'output'
+                try:
+                    count = builder.build(fixture, output)
+                except builder.ValidationError as exc:
+                    self.fail(f'Valid declared data icon was rejected: {exc}')
+                self.assertEqual(count, 1)
+                item = json.loads((output / 'catalog.json').read_text(encoding='utf-8'))['plugins'][0]
+                self.assertEqual(item['icon'], 'icon.png')
+                self.assertTrue(item['icon_data'].startswith('data:image/png;base64,'))
+                self.assertFalse({'entry', 'requirements', 'permissions'} & set(item))
+                with zipfile.ZipFile(output / item['package']) as archive:
+                    self.assertEqual(set(archive.namelist()), {'plugin.json', 'theme.json', 'icon.png'})
+                    self.assertEqual(archive.read('icon.png'), image)
+                for name in ('extra.png', 'payload.py', 'style.css', 'icon.svg', 'contact-sheet.jpg'):
+                    with self.subTest(member=name):
+                        (folder / name).write_bytes(image)
+                        with self.assertRaises(builder.ValidationError):
+                            builder.validate_all(fixture)
+                        (folder / name).unlink()
+
+    def test_data_icon_member_requires_declaration_and_cannot_enable_urls_or_execution(self):
+        path = self.root / 'plugins/themes/theme-default/plugin.json'
+        manifest = json.loads(path.read_text(encoding='utf-8'))
+        (path.parent / 'icon.png').write_bytes(make_png())
+        with self.assertRaises(builder.ValidationError):
+            builder.validate_all(self.root)
+        for key, value in (('entry', ''), ('requirements', []), ('permissions', []),
+                           ('url', 'https://example.test/payload.json'),
+                           ('icon_data', 'data:image/png;base64,AAAA')):
+            with self.subTest(field=key):
+                path.write_text(json.dumps({**manifest, 'icon': 'icon.png', key: value}), encoding='utf-8')
+                with self.assertRaises(builder.ValidationError):
+                    builder.validate_all(self.root)
+
     def test_data_payload_schema_paths_duplicates_and_size_are_rejected(self):
         cases = (
             ('wrong schema', b'{"schema":2,"tokens":{}}'),
@@ -330,13 +376,14 @@ class ShippedDataPluginTests(unittest.TestCase):
             for plugin_id, (manifest, files) in manifests.items():
                 with self.subTest(plugin=plugin_id):
                     self.assertEqual(manifest['apiVersion'], 1)
-                    self.assertEqual(manifest['version'], '1.0.0')
+                    self.assertEqual(manifest['version'], '1.0.1')
+                    self.assertEqual(manifest['icon'], 'icon.png')
                     self.assertFalse({'entry', 'permissions', 'requirements'} & set(manifest))
                     raw = files[manifest['file']].read_bytes()
                     self.assertLessEqual(len(raw), 32768)
                     payload = json.loads(raw.decode('utf-8'))
-                    self.assertFalse(any(Path(name).suffix.lower() not in {'.json', '.md'}
-                                         and name != 'LICENSE' for name in files))
+                    allowed = {'plugin.json', manifest['file'], 'README.md', 'LICENSE', 'icon.png'}
+                    self.assertEqual(set(files), allowed)
                     if manifest['type'] == 'startup':
                         expected = {'schema': 1, 'openObs': False, 'openPreview': False,
                                     **STARTUPS[plugin_id]}

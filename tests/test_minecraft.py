@@ -456,7 +456,7 @@ class MinecraftPackageTests(unittest.TestCase):
             self.assertEqual(packages[0], packages[1])
             with zipfile.ZipFile(package) as archive:
                 self.assertEqual(set(archive.namelist()), {'plugin.json', 'plugin.py', 'minecraft_status.py',
-                                                          'fixtures/status.json', 'README.md'})
+                                                          'fixtures/status.json', 'README.md', 'icon.png'})
                 extracted = temporary / 'extracted'
                 archive.extractall(extracted)
             demo = subprocess.run([sys.executable, '-I', '-B', str(extracted / 'minecraft_status.py'), '--demo'],

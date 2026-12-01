@@ -1,79 +1,283 @@
-# DaFeiYu-Live-Plugin-market
+# DaFeiYu-Live 插件市场
 
-私有插件市场源码仓库。仓库包含游戏适配器、直播互动 Python 插件、启动器主题与启动预设、通用插件和人设包。该仓库当前是 **Private**；本地使用时，在桌面启动器「插件市场」高级区域选择包含 `catalog.json` 及其相对 ZIP 包的本地市场目录，由启动器读取并校验。
+为 DaFeiYu-Live 桌面启动器提供游戏适配、直播互动、人设、主题与启动预设。当前源码共 **19 包、5 种类型**；市场仓库不是独立主播程序，请在配套主启动器中安装和管理插件。
 
-选择本地 catalog 并不要求公开仓库，也不需要把源码复制到主项目的 `plugins/installed/`。本地安装按 `package` 相对路径取得版本化 ZIP 并校验 `sha256`；`download` 是该包的远程地址。源码中新出现的包不等于已有对应发布 ZIP，以实际 catalog 与包文件为准；维护者可先显式构建到新的临时目录，再选择那个目录联调。用户安装副本、启用状态和运行配置属于启动器所管理的本机数据，不由本文创建或修改。
+**本仓库保持 Private。** 本次整理面向合并 `main`，合并分支不等于公开仓库，也不表示制品已上传或外部服务已验收。私有仓库优先使用本地市场目录，不在 README、catalog 或截图中嵌入访问 token。
+
+本文三张实操图来自**独立、隔离且无密钥的演示目录**，操作的是真实桌面启动器。设置中的 API 字段是未连接示例，未验证真实服务；市场图只展示本地源与卡片，主题图记录深色已应用并保存，预设图记录执行前确认框，随后取消、未执行。市场实操图拍摄于本次图标更新之前，新图标见下方总览。此次截图未启动真实 OBS、主播或游戏，也不代表真实直播、语音或外部服务端到端验收。
+
+## 阅读导航
+
+- [插件清单](#插件清单)：19 包用途与当前源码版本。
+- [首次安装](#首次安装)：选择 catalog 所在目录、安装、启用。
+- [更新与日常管理](#更新与日常管理)：更新、回滚、停用、卸载。
+- [本地源与远程源](#本地源与远程源)：Private 与 `main` 静态地址的区别。
+- [主题与启动预设](#主题与启动预设)：配色应用与执行前确认。
+- [游戏接入与外部依赖](#游戏接入与外部依赖)：真实连接需要哪些组件。
+- [插件开发](#插件开发)：manifest、宿主原生入口与许可归属。
+- [验证与构建](#验证与构建)：只读检查、临时双构建、不可变发布。
+- [排错](#排错)：安装、连接、主题与构建常见问题。
 
 ## 仓库布局
 
 ```text
-plugins/
-  games/       5 个游戏适配器
-  general/     5 个通用/直播互动插件
-  personas/    人设扩展包
-  themes/      4 个启动器主题 JSON 包
-  startup/     3 个启动器固定动作 JSON 预设
-catalog.json     市场发布 catalog（仅显式 build 才更新）
-dist/            已有不可变发布 ZIP；旧版本保留
-PLUGINS.md       清单、类型、验证和许可说明
-tools/build_catalog.py
+plugins/games/<id>/       5 个游戏适配器
+plugins/general/<id>/    5 个 Python 互动插件
+plugins/personas/<id>/   2 个人设包
+plugins/themes/<id>/     4 个主题数据包
+plugins/startup/<id>/    3 个启动预设数据包
+catalog.json             当前市场索引（schema 1）
+dist/<id>/<version>/     内容寻址 ZIP，保留旧版本
+PLUGINS.md               插件 API、清单与运行时契约
+DATA_PLUGIN_SCHEMA.md    theme/startup 的完整数据约束
+tools/build_catalog.py   只读验证与显式构建入口
+tests/                   市场侧离线测试
 ```
 
-市场源码按类别存放；主项目的对应内置源码位于 `plugins/builtin/<id>/`，由主项目的 `plugins/catalog.json` 索引。源码目录不代替 installed/state/settings，也不表示某项已安装或启用。文档描述的是源码与集成契约，不代表 catalog/ZIP 已发布。
+市场源码不等于用户安装副本。主项目的内置候选位于 `plugins/builtin/<id>/`；用户副本、启用状态和源缓存由启动器管理，不能用市场源码覆盖用户的 installed、state 或设置。
 
-## 当前插件分类
+## 插件清单
 
-| 分类 | 数量 | 当前目录 ID |
-|---|---:|---|
-| 游戏 | 5 | `game-sts2`、`game-sdv`、`game-ets2`、`game-ats`、`game-minecraft` |
-| 直播互动 | 3 | `stream-welcome`、`chat-milestones`、`break-reminder` |
-| 启动器主题 | 4 | `theme-default`、`theme-dark`、`theme-forest`、`theme-high-contrast` |
-| 启动预设 | 3 | `startup-preview`、`startup-live-preview`、`startup-radio` |
+下图汇总本次重新生成的 19 个插件图标；每个图标以 PNG 资源随对应插件包发布，不依赖外部图片地址。
 
-另含既有人设和通用插件；具体候选以当前 `plugins/` 源码目录和 catalog 校验结果为准。
+![19 个插件全新图标总览](docs/images/plugin-icons.jpg)
 
-## 安装与启用语义
+下表列的是当前**源码版本**；实际可安装版本以所选 `catalog.json` 和对应 ZIP 为准。五种 `type` 分别为 `game`、`python`、`persona`、`theme`、`startup`。
 
-- 主项目内置插件由其内置 catalog 发现；catalog 条目仅指示源码目录，不代表用户安装、enabled 或主播已加载。
-- 私有市场通过启动器本地目录入口选择本仓库 checkout；该入口消费 catalog 和相对 ZIP，不直接复制源码树到 installed。
-- 游戏适配器只有在全局游戏开关、当前游戏 per-game 开关、游戏插件安装副本 enabled 三者均允许时才会创建/运行。启动器另显示适配器、reader 和受限诊断状态；任务已创建不等于真实连接成功。
-- 主题与启动预设是受限 JSON，由启动器读取，不进入主播 PluginManager，不安装 Python/pip 依赖。
-- 主题加载损坏、停用或不可用时回退默认主题；预览与应用只更新允许的颜色 token，不重建未保存的 Settings/人格草稿。
-- 启动预设仅可选择固定的主播模式、OBS 和本机预览步骤。必须先看计划、再明确确认；一次性确认最长 **5 分钟**，更改 payload/设置、模式冲突或取消都会使旧确认失效。JSON 不可指定命令、shell、脚本、参数或任意 URL。
+| 类型 | 名称 / ID | 版本 | 用途与主要前提 |
+|---|---|---|---|
+| `game` | [杀戮尖塔 2](plugins/games/game-sts2/) · `game-sts2` | 1.0.3 | 读取 STS2-Agent 状态与 SSE；另有显式 Mod 工具 |
+| `game` | [星露谷物语](plugins/games/game-sdv/) · `game-sdv` | 1.0.3 | 读取本机 NagiBridge-Remix；上游为非商业许可 |
+| `game` | [欧洲卡车模拟 2](plugins/games/game-ets2/) · `game-ets2` | 1.0.1 | 读取外置 Funbit 遥测，校验游戏为 ETS2 |
+| `game` | [美国卡车模拟](plugins/games/game-ats/) · `game-ats` | 1.0.1 | 使用同一 Funbit API，校验游戏为 ATS |
+| `game` | [Minecraft Java 服务端状态](plugins/games/game-minecraft/) · `game-minecraft` | 1.0.1 | TCP SLP；UDP basic Query 默认关闭，不读玩家客户端 |
+| `python` | [整点报时](plugins/general/hourly-chime/) · `hourly-chime` | 1.0.3 | 整点提供一次报时候选；显式 `speak` 权限 |
+| `python` | [打卡回应](plugins/general/keyword-checkin/) · `keyword-checkin` | 1.0.3 | 观众冷却 60 秒、成功消息 ID 去重 300 秒 |
+| `python` | [开播轻问候](plugins/general/stream-welcome/) · `stream-welcome` | 1.0.1 | 开播 30 秒后短暂问候，每场至多成功一次 |
+| `python` | [弹幕互动里程碑](plugins/general/chat-milestones/) · `chat-milestones` | 1.0.1 | 统计本场弹幕阈值，去重限频，不统计消费 |
+| `python` | [直播休息提醒](plugins/general/break-reminder/) · `break-reminder` | 1.0.1 | 每持续直播 45 分钟提供喝水或活动提醒 |
+| `persona` | [深海深夜电台](plugins/personas/persona-deepsea/) · `persona-deepsea` | 1.0.2 | 将深夜电台语气追加到角色卡提示词 |
+| `persona` | [傲娇加强包](plugins/personas/persona-tsundere/) · `persona-tsundere` | 1.0.2 | 增强嘴硬与吐槽语气，不替换用户原角色卡 |
+| `theme` | [默认浅色](plugins/themes/theme-default/) · `theme-default` | 1.0.1 | 明亮背景与蓝色强调 |
+| `theme` | [深色](plugins/themes/theme-dark/) · `theme-dark` | 1.0.1 | 深灰背景与浅色文字 |
+| `theme` | [森林绿](plugins/themes/theme-forest/) · `theme-forest` | 1.0.1 | 浅绿背景与深绿强调 |
+| `theme` | [高对比度](plugins/themes/theme-high-contrast/) · `theme-high-contrast` | 1.0.1 | 清晰边界和高对比语义色 |
+| `startup` | [离线预览](plugins/startup/startup-preview/) · `startup-preview` | 1.0.1 | 预览模式主播 + 本机预览页，不打开 OBS |
+| `startup` | [开播与画面预览](plugins/startup/startup-live-preview/) · `startup-live-preview` | 1.0.1 | LIVE 主播 + OBS + 本机预览页；打开 OBS 不等于推流 |
+| `startup` | [电台模式](plugins/startup/startup-radio/) · `startup-radio` | 1.0.1 | LIVE 主播，不打开 OBS 或预览页，不替用户关闭游戏配置 |
 
-## 外部服务、范围与许可
+Python 插件提交的是调度候选，不保证立即说话；主播的优先级、冷却、队列和语音状态仍然生效。打卡回应仅在 `ctx.offer()` 接受后记录冷却与去重，拒绝或异常后可重试，缓存只在内存中。
 
-### ETS2 / ATS
+## 首次安装
 
-两款卡车游戏适配器读取独立的 Funbit/ets2-telemetry-server 本机 HTTP API。该外部项目为 **GNU GPL v3**；本仓库适配器是客户端，**不会复制、捆绑或安装该外部服务**。用户若需要真实遥测，应自行取得、安装、配置并运行兼容版本的服务。离线 demo 和 fixture 不需要该服务。
+1. 准备支持当前插件契约的主启动器；先完成所需基础环境配置。旧启动器缺少主题或预设入口时，应先更新主程序，不靠修改 JSON 绕过兼容检查。
+2. 通过自己的 Git 客户端或 GitHub 登录取得私有仓库，或取得维护者提供的本地市场制品目录；保留 `catalog.json` 与 `dist/` 的相对位置。
+3. 打开主启动器，进入侧边栏 **「插件市场」**，点击 **「选择本地市场」**。
+4. 在目录选择器中选中**直接包含 `catalog.json` 的目录**；不要选 `plugins/`、单包源码目录、`dist/` 或某个 ZIP，也不要在此输入 URL。
+5. 检查页面的当前来源、分类与候选版本，点卡片或「详情」阅读用途、来源和依赖，再点击 **「安装」** 并确认。
+6. 启动器读取 catalog 的 `package` 相对路径，核验 `sha256`、ZIP 路径及包清单后安装；它不是把 `plugins/` 源码树直接复制进 installed。
+7. 安装后核对「已安装」与启用状态；首次安装通常启用，但已保存的停用状态可能保留。未启用时点击 **「启用」**，以操作结果为准。
+8. Python、人设和游戏插件的变动按提示**重启主播程序**后生效；不是仅刷新市场页面。主题与启动预设的后续操作见下文。
 
-### Minecraft Java
+![真实本地市场来源与插件卡片，非安装成功结果](docs/images/market-install.png)
 
-Minecraft 插件只做服务端状态探测：SLP 提供可达性、版本、MOTD 和玩家数；UDP Query 默认关闭，只有操作者明确启用且服务端配置 `enable-query=true` 后才查询数量，不索取 Query 玩家名单。MOTD 是不可信展示文本，不作为指令执行。当前协议实现使用 Python 标准库；Apache-2.0 的 mcstatus 是参考，不是自动安装依赖。
+本地市场目录需要持续可读：刷新和后续安装仍需访问 catalog 与包文件。源码新增、目录可见、catalog 列出、安装完成、启用及运行时加载是不同阶段，不会因启动主播而自动补装。
 
-**支持范围**：Minecraft Java 当前 SLP/basic Query 契约；不承诺 Bedrock、1.7 以前 legacy ping、TLS、代理或 SRV 自动发现。真实外部服务器和 Query 配置端到端验收是否执行，应以相应测试记录为准；fixture/demo 不证明真实服务器可达。
+## 更新与日常管理
 
-### 星露谷物语
+| 操作 | 实操步骤 | 需要确认的结果 |
+|---|---|---|
+| 刷新本地源 | 更新市场目录后点「重新读取本地源」 | 当前来源正确，候选版本已变化；刷新不等于更新安装副本 |
+| 更新 | 有可用更新时点「更新」，核对来源后确认 | 安装版本变为候选版本；原停用状态不会被更新强制打开 |
+| 回滚 | 详情中有「回滚」时点击，确认恢复上一个备份版本 | 仅有可用备份时可回滚；查看恢复版本与重启提示 |
+| 禁用 | 点击卡片或详情中的「停用」 | 保留安装文件；Python/人设/游戏需重启主播后停止加载 |
+| 重新启用 | 点击「启用」 | 包有效且 API 兼容；损坏包不会因切开关而修复 |
+| 卸载 | 打开详情，点「卸载」并确认 | 删除安装副本及其启用记录；不是删除市场源码或游戏本体 |
 
-适配器读取 NagiBridge-Remix 本地 HTTP 状态。该上游许可证为 **PolyForm Noncommercial License 1.0.0**，不可默认商业使用。商业直播、收费场景或再分发该 Mod 前须另行取得合适的上游许可。上游 schema 的天气数字枚举不跨版本猜测；未取得的字段/枚举保留为空。
+更新前宿主会备份有效的当前副本，再切换经过校验的候选；回滚恢复的是宿主保留的备份，不是任意选择 Git 历史，也不承诺恢复用户的全局配置。没有备份时应从可信来源重新安装合适版本。
 
-### 其他边界
+若提示文件已切换但状态保存失败，属于部分完成：保留提示，检查目录权限并重新核对状态，不要当成完整成功。损坏安装包仍应显示为已安装/损坏，可停用或卸载，但不能启用。
 
-各插件自身许可证与外部依赖许可证分开。目录存在、manifest 有效或 catalog 可发现都不意味着已发布、已安装、已启用、已连接或获得第三方许可。
+## 本地源与远程源
+
+| 项目 | 本地市场目录 | 远程 `main` 静态源 |
+|---|---|---|
+| 入口 | 「选择本地市场」；变化后「重新读取本地源」 | 展开「高级：远程插件源与本地目录」，粘贴 catalog URL 后点「加载插件源」 |
+| 索引与包 | 本地 `catalog.json` + `package` 相对 ZIP + `sha256` | 下载 catalog，再按条目 `download` 取包并核验哈希 |
+| 私有仓库 | Git 客户端负责认证；启动器直接读取已有本地文件 | 启动器没有 GitHub 私有仓库登录流程，不继承浏览器或 Git 登录态 |
+| 更新方式 | 同步新 catalog 与全部引用 ZIP，再重新读取 | 维护者发布到 `main` 后重新加载；只合并源码不会自动生成 ZIP |
+| 恢复来源 | 高级区域点「恢复内置源」 | 同一按钮清除外部来源选择，不卸载已装插件 |
+
+构建器当前生成的静态根地址为：
+
+```text
+https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/catalog.json
+```
+
+这是分支静态文件地址，不是 Release API、自动更新服务或私有仓库认证接口。**仓库保持 Private 时，未经认证的 raw 读取可能返回 404/403；把内容合并到 `main` 不会使该地址自动公开可用。** 本次仍以本地源为使用路径。
+
+不要将 PAT、短期下载凭据、账号密码或带密钥查询串写入源地址、catalog、README、日志或截图，也不要把网页登录页面当作 JSON 源。宿主远程源接受 HTTPS 或受限的本机 HTTP；公网明文 HTTP 不是发布方式。
+
+## 主题与启动预设
+
+### 应用启动器主题
+
+1. 在市场按「主题」筛选，安装并启用目标 `theme-*` 包。
+2. 进入 **「设置」→「启动器主题」**，从下拉框选择已安装主题，点 **「预览」** 查看配色；预览不保存选择。
+3. 满意后点 **「应用」** 保存；也可在插件详情点「应用主题」。无需重启主播。
+4. 点 **「恢复默认」** 可撤回选择；所选主题被停用、卸载、损坏或不兼容时回退宿主默认主题。
+
+![设置页深色主题已应用，并显示主题已保存](docs/images/theme-apply.png)
+
+主题只改变启动器允许的颜色 token，不改变 OBS 画面、直播素材、模型或语音，也不重建未保存的设置/人格草稿。当前随附四主题提供完整 24 色 token；自定义主题还须通过 schema 与对比度校验。
+
+### 预览并确认启动预设
+
+1. 安装并启用 `startup-*` 包，在插件详情点击 **「预览并执行」**。
+2. 仔细阅读确认框中的主播模式、OBS 和预览页动作；**展示计划时尚未执行启动动作**。
+3. 不执行就取消；要执行再明确确认。确认最长 **5 分钟内单次有效**，取消、超时、包/设置变化后必须重新预览。
+4. 当前主播模式与预设不同时，先手动停止主播，再重新选择；预设不会暗中替换运行模式。
+5. 执行后检查逐步结果；某一步失败会停止后续步骤，但**已经启动的程序会保留，不自动回滚或关闭**。
+
+![启动预设执行前确认框，随后取消且未执行](docs/images/startup-confirm.png)
+
+预设只声明固定的 `hostMode`、`openObs`、`openPreview`。它不能携带 shell、脚本、任意命令、参数、凭据或 URL。安装、启用与校验都不等于执行；LIVE 仍使用用户已配置的模型与直播间，不能靠预设补齐环境。
+
+## 游戏接入与外部依赖
+
+安装并启用游戏包后，在主启动器「游戏」页选择对应游戏和数据地址。**全局游戏开关、当前游戏开关、已安装插件启用状态**三者都要允许；适配器创建、reader 任务存在和外部连接成功也要分别核对。
+
+| 插件 | 真实读取需要什么 | 不随市场包提供 / 不应误解为 |
+|---|---|---|
+| `game-sts2` | 兼容 STS2-Agent Mod；默认 `http://127.0.0.1:8080`，只读状态、决策与 SSE | 包不携带游戏侧 DLL/PCK；可选 Mod 工具会显式更新 DLL/配置，不能概括成所有操作都只读 |
+| `game-sdv` | 自行安装 NagiBridge-Remix；默认 `http://localhost:7842`，轮询 `/state` | 不安装桥接，不提供 SSE；某些桥接只监听 `localhost`，不能随意换成 `127.0.0.1` |
+| `game-ets2` / `game-ats` | 用户另行配置 Funbit/ets2-telemetry-server；默认本机 `25555` | 两者都只 GET `/api/ets2/telemetry`，按 `game.gameName` 区分；没有猜造的 ATS 专用路径 |
+| `game-minecraft` | Java 1.7+ 服务端 TCP SLP；Query 需插件显式开启、服务端 `enable-query=true` 及对应 UDP 可达 | 不读玩家坐标/背包，不控制游戏，不支持 Bedrock、legacy ping、TLS、代理或 SRV 自动发现 |
+
+- **STS2 工具**：需要明确宿主路径、已编译 DLL 和现有 PCK/清单；游戏运行中拒绝安装与配置写入，不会下载未知资源补洞。详见该包 README。
+- **卡车遥测**：只接受本机回环 HTTP origin；不下载、安装、启动 Funbit server 或遥测 DLL。暂停、断线、冻结/过期会停止使用动态状态，demo 不代表真实游戏连接。
+- **Minecraft 地址**：默认 `http://127.0.0.1:25565` 中的 `http://` 仅沿用地址栏契约，实际发送 TCP/UDP，不发送 HTTP；Query 默认关闭，不索取玩家名单。
+- **状态排查**：先看缺失依赖、disabled、offline、stale 或连接错误等诊断；不要仅凭 reader 已启动就判断游戏在线。各包 README 列有更细的协议、参数与限制。
+
+## 插件开发
+
+### 最小开发流程与原生入口
+
+1. 在 `plugins/<分类>/<id>/` 新建独立目录，使用全市场唯一的安全小写 ID；构建器递归发现 `plugin.json`，无需修改扫描分类列表。
+2. manifest 声明名称、SemVer 版本、类型与作者等元数据；当前 `apiVersion` 为整数 `1`，不是字符串或布尔值。
+3. 按类型提供宿主原生入口，不另造通用执行器、启动脚本或平行加载链路：
+
+| 类型 | manifest 引用 | 宿主消费方式 |
+|---|---|---|
+| `python` | `entry: "plugin.py"` | 提供同步/async 钩子，`ctx` 在最后；通过 `ctx.offer()` 提交候选 |
+| `persona` | `file: "persona.md"` | 读取 Markdown 并追加到角色卡提示词，不执行代码 |
+| `game` | `entry: "plugin.py"` + `game.kind` | 暴露 `create_game(ctx)`，返回 `host.game_api.GameAdapter` 子类 |
+| `theme` | `file: "theme.json"` | 启动器校验 JSON 后应用颜色，不进入主播 PluginManager |
+| `startup` | `file: "startup.json"` | 启动器先准备动作计划，再以一次性确认执行固定步骤 |
+
+游戏适配器沿用 `GameContext`、`create_topics()`、`create_reader(topics)` 与可选 `demo_state()`；Mod 能力须明确声明。实现轮询/SSE 时按核心生命周期管理任务，离线 demo 不访问网络。
+
+Python 包按需要显式声明 `permissions`，当前只接受不重复的 `speak`、`memory`、`status`；现有五个互动包均为 `["speak"]`。省略权限保持可信旧插件完整 ctx 兼容语义，**不等于空权限**；权限声明也不是进程级沙箱。
+
+完整钩子、manifest 示例与远程 catalog 字段见 [PLUGINS.md](PLUGINS.md)，此处不重复整份 schema。theme/startup 还必须遵循 [DATA_PLUGIN_SCHEMA.md](DATA_PLUGIN_SCHEMA.md)：UTF-8 JSON、整数 `schema: 1`、最多 32 KiB、拒绝重复键和未知字段；数据包禁止 `entry`、依赖和执行权限。
+
+路径必须为包内相对 POSIX 路径，拒绝绝对路径、`..`、反斜杠、符号链接/junction 和不安全文件名。构建器不导入插件入口、不运行开发 probe、不安装依赖；缓存、测试、日志和私密文件按规则排除，不能把过滤器当成密钥扫描器。
+
+### 许可与来源归属
+
+- 三个新增互动包 `stream-welcome`、`chat-milestones`、`break-reminder` 与七个 theme/startup 数据包，各有 MIT 声明和随包 `LICENSE`；保留其作者及许可文件。
+- 其余九包当前没有在 manifest 声明 `license` 或附包内 LICENSE；不能把上面十包的 MIT 自动套用于全市场，也不在本次文档整理中重新授权。
+- Funbit 外部 server 的 GPL-3.0、NagiBridge-Remix 的 PolyForm Noncommercial 1.0.0 与本仓库客户端代码分开；外部服务的源码、二进制不因此进入市场包。NagiBridge 不能默认用于商业直播/收费/再分发，用途许可按上游另行确认。
+- Minecraft 当前用标准库独立实现；mcstatus 的 Apache-2.0 是参考上游的许可，不是本插件新的许可声明。STS2 游戏侧资源也不因插件可安装而获得再分发许可；来源说明见各包 README。
 
 ## 验证与构建
 
-构建器仅使用 Python 标准库；测试按相应套件使用已有宿主依赖或 Node。构建器 `--check` 只验证，不写 catalog/ZIP，不导入插件入口、不运行开发 probe、不安装依赖或读取密钥配置。测试在临时目录和受控 mock/fixture 中验证行为，结果需列明宿主缺失、系统权限或外部环境造成的跳过；不能将 fixture 结果描述为生产环境实测。
+以下命令在市场仓库根目录、选定的 Python 环境中执行；CI 使用 Python 3.12，在 Windows/Ubuntu 验证。命令是维护操作说明，不表示读者环境或真实直播链路已经测试通过。
+
+### 只读校验与测试依赖
 
 ```bash
-# 只读结构、文件和发布历史校验
+# 标准库构建器：不改 catalog/dist，不导入插件、不生成字节码缓存
 python -I -B tools/build_catalog.py --check
 
-# 全市场单元/集成测试；真实 host integration 需显式提供 host root
+# 离线 HTTP/SSE 适配器测试需要 aiohttp；不是构建器依赖
+python -m pip install "aiohttp>=3.10,<4"
 python -I -B -m unittest discover -s tests -v
-
-# 若要本地试构建，必须提供空的临时输出目录；不改此目录的 catalog/dist
-python -I -B tools/build_catalog.py --build --output-dir /path/to/empty-temp-output
 ```
 
-真正发布前另行完成版本审核、制品审核及授权决定；本 README 不声称当前发布制品已构建或发布。不要用主项目内置目录替代已发布远程 ZIP，不要覆写同版本不可变包，不要修改旧 ZIP。
+`--check` 同时核对源码和已有发布历史；失败时先解决具体包的 manifest、payload 或同版本冲突，不应删除历史 ZIP 来让它通过。`-B` 避免新增字节码，`-I` 避免环境搜索路径污染。
+
+市场测试不要求自动克隆私有主仓库。要增加真实宿主类契约覆盖，可先将 `DAFEIYU_HOST_ROOT` 设为**包含 `host/` 的 `dafeiyu-vtuber` 目录**，将 `DAFEIYU_HOST_PLUGIN_DATA` 设为主仓库 `host/plugin_data.py` 文件；宿主相关依赖须在同一测试环境可导入。
+
+未提供宿主、缺可选依赖或操作系统不允许链接时，相应测试可能 skip；应记录具体原因，不能写成全部宿主集成已通过。ETS2/ATS 套件保留 `tests_game_ets2_ats.py` 文件名，默认 discover 也会收集；部分契约仅在主仓库执行。
+
+### 临时双构建
+
+使用显式 `--build --output-dir`，不要为试验直接运行无输出目录的 `--build`。下面在两个新临时目录构建并比较 catalog、ZIP 字节和哈希，结束后清理输出；适用于 Git Bash/Bash，PowerShell 可将代码块交给 Python 执行。
+
+```bash
+python -I -B - <<'PY'
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+root = Path.cwd()
+with tempfile.TemporaryDirectory(prefix="market-repro-") as temporary:
+    a, b = (Path(temporary) / name for name in ("a", "b"))
+    for output in (a, b):
+        subprocess.run([sys.executable, "-I", "-B", str(root / "tools/build_catalog.py"),
+                        "--build", "--output-dir", str(output)], check=True)
+    assert (a / "catalog.json").read_bytes() == (b / "catalog.json").read_bytes()
+    catalog = json.loads((a / "catalog.json").read_text(encoding="utf-8"))
+    expected = set()
+    for item in catalog["plugins"]:
+        relative = item["package"]
+        assert relative == f'dist/{item["id"]}/{item["version"]}/{item["sha256"]}.zip'
+        expected.add(relative)
+        content = (a / relative).read_bytes()
+        assert content == (b / relative).read_bytes()
+        assert hashlib.sha256(content).hexdigest() == item["sha256"]
+    for output in (a, b):
+        assert {p.relative_to(output).as_posix() for p in output.rglob("*.zip")} == expected
+    print(f'已核对 {len(catalog["plugins"])} 个确定性包；未改仓库制品')
+PY
+```
+
+临时输出**仍会检查源码市场原有发布历史**，不能用空目录绕过“同 ID/版本内容改变必须升版”。更全面的 ZIP 成员排序、清单身份、固定时间/权限和五类型覆盖由现有 CI 校验；双构建不是实机游戏测试。
+
+### 不可变版本、内容寻址与跨平台字节
+
+- 任何**进入包内的内容**变化，包括插件 README、manifest、代码、fixture 或 payload，都要提升该包 SemVer；根 README 变更不等于每个包都要升版。
+- 发布路径为 `dist/<id>/<version>/<sha256>.zip`，哈希基于完整 ZIP 字节；catalog 的 `package`、`download` 和 `sha256` 必须对应同一制品，不手工拼填哈希。
+- ZIP 使用排序成员、固定时间、固定权限及无压缩存储，保留源文件原始字节；同版本新内容不能覆盖旧包，旧 ZIP 要保留，便于旧 catalog/用户继续下载。
+- `.gitattributes` 的 `plugins/** -text`、`dist/** -text` 禁止 Git 自动换行转换，**不是强制全部 LF**。Windows/Linux checkout 必须保留相同字节，不要为“统一换行”重写全包或执行全库 renormalize。
+- 两次构建一致只能证明当前输入可复现；还须审核版本、许可、catalog 与 ZIP 清单一致性，并在干净工作树/CI 核对跨平台 checkout，不能靠改旧 ZIP 修复冲突。
+
+### 合并 `main` 与发布检查
+
+维护者先审查源码、说明、测试与许可，再运行只读校验、离线测试及临时双构建；之后单独审核并决定是否生成正式 catalog/ZIP。发布提交必须同时包含所需新 ZIP 和匹配 catalog，保留旧 ZIP，不能只上传源码。
+
+合并 `main` 后仍保持 Private；本地用户同步完整市场目录再重新读取。README 图片只使用独立无密钥环境取得的真实主启动器截图；不得把界面展示写成真实开播、OBS 推流、语音播放或外部游戏服务已验收。
+
+## 排错
+
+| 现象 | 处理方式 |
+|---|---|
+| 本地源没有插件/目录选择失败 | 选直接含 `catalog.json` 的目录；确认不是 URL、单包源码或 `dist/`，并保留相对 ZIP |
+| 源码有新包但市场仍是旧版 | 源码不等于制品；维护者先校验/升版/构建，用户再同步 catalog + ZIP 并重新读取 |
+| Private raw 地址 404/403 | 不嵌 token、不切公开；使用已认证取得的本地完整市场目录 |
+| `sha256` 不一致或 ZIP 缺失 | 重新取得与 catalog 匹配的原始 ZIP；不跳过校验、不手改哈希迁就损坏包 |
+| `content changed; bump version` | 提升报错包版本并重做校验；保留旧 ZIP，检查是否意外改了包内 README 或换行 |
+| API 不兼容/JSON 校验失败 | 更新配套宿主或修正源码 schema 后正常升版；不要把整数 `1` 写成字符串/布尔值 |
+| 已安装但损坏、无法启用 | 停用或卸载后从可信源重装；不要用候选清单冒充实际安装版本 |
+| 已启用但不说话/运行状态未变 | 重启主播；再查调度队列、冷却、语音与游戏三层门禁，安装本身不触发播报 |
+| 游戏离线/暂停/过期 | 先核对真实桥接/服务端、游戏种类、地址与协议；fixture/demo 不是连接证据 |
+| 主题没变或恢复默认 | 确认主题已安装启用并点「应用」；检查损坏/对比度/API，主题不改 OBS 画面 |
+| 预设要求重新确认/只完成部分步骤 | 重新预览新计划；模式冲突先手动停主播，按结果处理已启动程序，不重放旧确认 |
+| `No module named aiohttp` / host 相关 skip | 在选定测试环境安装 aiohttp；需要宿主契约时设置正确 host 路径并准备其依赖 |
+| 没有回滚按钮或备份 | 仅有有效备份时提供回滚；不要把保留发布 ZIP 等同于已有本机安装备份 |
+
+排查时提供插件 ID、候选/安装版本、来源种类、固定错误提示与必要的脱敏日志即可；不贴完整配置、API Key、token、观众隐私或真实用户 installed/state。离线 fixture、mock、回环服务与桌面截图各自说明范围，均不替代真实直播和外部服务端到端验收。
