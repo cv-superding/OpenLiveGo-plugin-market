@@ -1,14 +1,14 @@
 # DaFeiYu-Live 插件市场
 
-为 DaFeiYu-Live 桌面启动器提供游戏适配、直播互动、人设、主题与启动预设。当前源码共 **19 包、5 种类型**；市场仓库不是独立主播程序，请在配套主启动器中安装和管理插件。
+为 DaFeiYu-Live 桌面启动器提供游戏适配、直播互动、人设、主题与启动预设。当前源码共 **17 包、5 种类型**；市场仓库不是独立主播程序，请在配套主启动器中安装和管理插件。
 
 **本仓库保持 Private。** 本次整理面向合并 `main`，合并分支不等于公开仓库，也不表示制品已上传或外部服务已验收。私有仓库优先使用本地市场目录，不在 README、catalog 或截图中嵌入访问 token。
 
-本文三张实操图来自**独立、隔离且无密钥的演示目录**，操作的是真实桌面启动器。设置中的 API 字段是未连接示例，未验证真实服务；市场图只展示本地源与卡片，主题图记录深色已应用并保存，预设图记录执行前确认框，随后取消、未执行。市场实操图拍摄于本次图标更新之前，新图标见下方总览。此次截图未启动真实 OBS、主播或游戏，也不代表真实直播、语音或外部服务端到端验收。
+本文三张实操图来自**独立、隔离且无密钥的演示目录**，操作的是真实桌面启动器。设置中的 API 字段是未连接示例，未验证真实服务；市场图只展示本地源与卡片（移除两个游戏模组后的 17 个候选，全部未安装），主题图记录深色已应用并保存，预设图记录执行前确认框，随后取消、未执行。此次截图未启动真实 OBS、主播或游戏，也不代表真实直播、语音或外部服务端到端验收。
 
 ## 阅读导航
 
-- [插件清单](#插件清单)：19 包用途与当前源码版本。
+- [插件清单](#插件清单)：17 包用途与当前源码版本。
 - [首次安装](#首次安装)：选择 catalog 所在目录、安装、启用。
 - [更新与日常管理](#更新与日常管理)：更新、回滚、停用、卸载。
 - [本地源与远程源](#本地源与远程源)：Private 与 `main` 静态地址的区别。
@@ -21,7 +21,7 @@
 ## 仓库布局
 
 ```text
-plugins/games/<id>/       5 个游戏适配器
+plugins/games/<id>/       3 个游戏适配器
 plugins/general/<id>/    5 个 Python 互动插件
 plugins/personas/<id>/   2 个人设包
 plugins/themes/<id>/     4 个主题数据包
@@ -38,16 +38,14 @@ tests/                   市场侧离线测试
 
 ## 插件清单
 
-下图汇总本次重新生成的 19 个插件图标；每个图标以 PNG 资源随对应插件包发布，不依赖外部图片地址。
+下图汇总本次重新生成的 17 个插件图标；每个图标以 PNG 资源随对应插件包发布，不依赖外部图片地址。
 
-![19 个插件全新图标总览](docs/images/plugin-icons.jpg)
+![17 个插件全新图标总览](docs/images/plugin-icons.jpg)
 
 下表列的是当前**源码版本**；实际可安装版本以所选 `catalog.json` 和对应 ZIP 为准。五种 `type` 分别为 `game`、`python`、`persona`、`theme`、`startup`。
 
 | 类型 | 名称 / ID | 版本 | 用途与主要前提 |
 |---|---|---|---|
-| `game` | [杀戮尖塔 2](plugins/games/game-sts2/) · `game-sts2` | 1.0.3 | 读取 STS2-Agent 状态与 SSE；另有显式 Mod 工具 |
-| `game` | [星露谷物语](plugins/games/game-sdv/) · `game-sdv` | 1.0.3 | 读取本机 NagiBridge-Remix；上游为非商业许可 |
 | `game` | [欧洲卡车模拟 2](plugins/games/game-ets2/) · `game-ets2` | 1.0.1 | 读取外置 Funbit 遥测，校验游戏为 ETS2 |
 | `game` | [美国卡车模拟](plugins/games/game-ats/) · `game-ats` | 1.0.1 | 使用同一 Funbit API，校验游戏为 ATS |
 | `game` | [Minecraft Java 服务端状态](plugins/games/game-minecraft/) · `game-minecraft` | 1.0.1 | TCP SLP；UDP basic Query 默认关闭，不读玩家客户端 |
@@ -149,12 +147,9 @@ https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/c
 
 | 插件 | 真实读取需要什么 | 不随市场包提供 / 不应误解为 |
 |---|---|---|
-| `game-sts2` | 兼容 STS2-Agent Mod；默认 `http://127.0.0.1:8080`，只读状态、决策与 SSE | 包不携带游戏侧 DLL/PCK；可选 Mod 工具会显式更新 DLL/配置，不能概括成所有操作都只读 |
-| `game-sdv` | 自行安装 NagiBridge-Remix；默认 `http://localhost:7842`，轮询 `/state` | 不安装桥接，不提供 SSE；某些桥接只监听 `localhost`，不能随意换成 `127.0.0.1` |
 | `game-ets2` / `game-ats` | 用户另行配置 Funbit/ets2-telemetry-server；默认本机 `25555` | 两者都只 GET `/api/ets2/telemetry`，按 `game.gameName` 区分；没有猜造的 ATS 专用路径 |
 | `game-minecraft` | Java 1.7+ 服务端 TCP SLP；Query 需插件显式开启、服务端 `enable-query=true` 及对应 UDP 可达 | 不读玩家坐标/背包，不控制游戏，不支持 Bedrock、legacy ping、TLS、代理或 SRV 自动发现 |
 
-- **STS2 工具**：需要明确宿主路径、已编译 DLL 和现有 PCK/清单；游戏运行中拒绝安装与配置写入，不会下载未知资源补洞。详见该包 README。
 - **卡车遥测**：只接受本机回环 HTTP origin；不下载、安装、启动 Funbit server 或遥测 DLL。暂停、断线、冻结/过期会停止使用动态状态，demo 不代表真实游戏连接。
 - **Minecraft 地址**：默认 `http://127.0.0.1:25565` 中的 `http://` 仅沿用地址栏契约，实际发送 TCP/UDP，不发送 HTTP；Query 默认关闭，不索取玩家名单。
 - **状态排查**：先看缺失依赖、disabled、offline、stale 或连接错误等诊断；不要仅凭 reader 已启动就判断游戏在线。各包 README 列有更细的协议、参数与限制。
@@ -186,9 +181,9 @@ Python 包按需要显式声明 `permissions`，当前只接受不重复的 `spe
 ### 许可与来源归属
 
 - 三个新增互动包 `stream-welcome`、`chat-milestones`、`break-reminder` 与七个 theme/startup 数据包，各有 MIT 声明和随包 `LICENSE`；保留其作者及许可文件。
-- 其余九包当前没有在 manifest 声明 `license` 或附包内 LICENSE；不能把上面十包的 MIT 自动套用于全市场，也不在本次文档整理中重新授权。
-- Funbit 外部 server 的 GPL-3.0、NagiBridge-Remix 的 PolyForm Noncommercial 1.0.0 与本仓库客户端代码分开；外部服务的源码、二进制不因此进入市场包。NagiBridge 不能默认用于商业直播/收费/再分发，用途许可按上游另行确认。
-- Minecraft 当前用标准库独立实现；mcstatus 的 Apache-2.0 是参考上游的许可，不是本插件新的许可声明。STS2 游戏侧资源也不因插件可安装而获得再分发许可；来源说明见各包 README。
+- 其余七包当前没有在 manifest 声明 `license` 或附包内 LICENSE；不能把上面十包的 MIT 自动套用于全市场，也不在本次文档整理中重新授权。
+- Funbit 外部 server 的 GPL-3.0 与本仓库客户端代码分开；外部服务的源码、二进制不因此进入市场包。
+- Minecraft 当前用标准库独立实现；mcstatus 的 Apache-2.0 是参考上游的许可，不是本插件新的许可声明；来源说明见各包 README。
 
 ## 验证与构建
 

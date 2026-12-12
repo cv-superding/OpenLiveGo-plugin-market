@@ -6,12 +6,12 @@
 
 ## 当前源码分类
 
-- 五个游戏包：`game-sts2`、`game-sdv`、`game-ets2`、`game-ats`、`game-minecraft`。
+- 三个游戏包：`game-ets2`、`game-ats`、`game-minecraft`。
 - 三个新增直播互动包：`stream-welcome`、`chat-milestones`、`break-reminder`；另保留 `hourly-chime`、`keyword-checkin` 与两个人格包。
 - 四个主题：`theme-default`、`theme-dark`、`theme-forest`、`theme-high-contrast`。
 - 三个启动预设：`startup-preview`、`startup-live-preview`、`startup-radio`。
 
-ETS2、ATS、Minecraft 三个新增游戏适配器只读取独立桥接端或服务器状态，不安装、启动游戏，也不注入上游 Mod；SDV 同样依赖独立桥接。STS2 的可选 Mod 工具单独管理，不能把只读边界套用于它。主题和启动预设是声明式数据，不是主播 Python 插件。
+ETS2、ATS、Minecraft 三个游戏适配器只读取独立桥接端或服务器状态，不安装、启动游戏，也不注入上游 Mod。主题和启动预设是声明式数据，不是主播 Python 插件。
 
 ## 插件清单
 
@@ -114,13 +114,12 @@ def on_speech(text, ctx): ...
 ## 外部服务与许可
 
 - ETS2/ATS：客户端读取外置 [Funbit/ets2-telemetry-server](https://github.com/Funbit/ets2-telemetry-server)，该外部服务为 [GNU GPL v3](https://github.com/Funbit/ets2-telemetry-server/blob/master/LICENSE)。插件不下载、安装或捆绑其服务端/遥测 DLL。两款游戏共用 `/api/ets2/telemetry` 路径，分别校验 ETS2/ATS 标志，不能猜造美卡专用接口。
-- SDV：通过本机 HTTP 读取 NagiBridge-Remix；其 [PolyForm Noncommercial License 1.0.0](https://github.com/pendel001/NagiBridge-Remix/blob/master/LICENSE) **不可默认商业使用**。商业直播、收费或再分发桥接 Mod 前需取得与用途相符的上游许可。时间按已核验 HHMM 契约处理，缺天气布尔标志/仅有数字枚举时留空，不跨版本猜测。
 - Minecraft：面向 Java 服务端当前 SLP/basic Query；标准库实现，不隐式 pip 安装 `mcstatus`。参考库的 Apache-2.0 与本插件实现许可分开。不支持 Bedrock、1.7 前 legacy ping、TLS、代理和 SRV 自动发现；UDP Query 默认关闭，还需操作者在真实服务端手动开启并开放对应端口。MOTD 是不可信公告，不作为指令执行，不请求 full-stat 玩家名单。
 - 新增三个直播互动包和七个数据包各附 MIT LICENSE；其他包沿用各自清单/许可。能安装或发现不代表已发布、已连接或获得外部依赖的商业许可。
 
 ## 离线验证边界
 
-已有验证包括固定时钟、合成 fixture、mock HTTP、回环 TCP/UDP、临时安装目录及离线 DOM/API 行为。真实游戏客户端、Funbit 外部服务、NagiBridge 实例、真实 Minecraft 服务器/Query、防火墙、OBS GUI、主播进程、直播间和实际语音播放端到端验收：本轮未执行。fixture/demo 不能描述为生产环境实测成功。
+已有验证包括固定时钟、合成 fixture、mock HTTP、回环 TCP/UDP、临时安装目录及离线 DOM/API 行为。真实游戏客户端、Funbit 外部服务、真实 Minecraft 服务器/Query、防火墙、OBS GUI、主播进程、直播间和实际语音播放端到端验收：本轮未执行。fixture/demo 不能描述为生产环境实测成功。
 
 构建器 `--check` 为只读校验；测试可能在临时目录构建/安装或运行离线 Node，但不启动真实主播/游戏/OBS。主项目 `test_builtin_catalog_integrity.py` 另验证全部实有 builtin 可发现、候选不等于安装启用、数据包不进主播/pip，以及本轮新集成包的主/市场字节一致；可用 `DAFEIYU_MARKET_ROOT` 指定市场 checkout。只有通过显式构建、审核并由维护者决定发布后，源码变更才对应发布制品。
 

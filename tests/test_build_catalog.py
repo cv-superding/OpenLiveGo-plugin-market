@@ -444,9 +444,9 @@ class BuildCatalogTests(unittest.TestCase):
 
 
 class ShippedIconTests(unittest.TestCase):
-    def test_all_nineteen_releases_embed_only_their_declared_package_icon(self):
+    def test_all_seventeen_releases_embed_only_their_declared_package_icon(self):
         validated = builder.validate_all(SCRIPT.parents[1])
-        self.assertEqual(len(validated), 19)
+        self.assertEqual(len(validated), 17)
         for manifest, files, _ in validated:
             with self.subTest(plugin=manifest['id']):
                 self.assertEqual(manifest.get('icon'), 'icon.png')
