@@ -105,7 +105,7 @@ def on_speech(text, ctx): ...
 
 `plugin.py` 暴露 `create_game(ctx)`，返回 `host.game_api.GameAdapter` 子类。核心会调用 `create_topics()` 和 `create_reader(topics)`；有 `mod` 能力时，控制台的 Mod 工具会转发到适配器。
 
-官方游戏插件源码见 [DaFeiYu-Live-Plugin-market](https://github.com/cv-superding/OpenLive-plugin-market)。
+官方游戏插件源码见 [OpenLive-plugin-market](https://github.com/cv-superding/OpenLive-plugin-market)。
 
 游戏运行由三层门禁共同约束：全局 `config['game']['enabled']`、当前游戏配置 `enabled`、已安装游戏插件的 enabled。没有安装或已停用的插件不创建适配器、Topics 或 reader；核心启动不补装插件，环境/Mod 安装必须使用启动器明确的对应操作。
 
