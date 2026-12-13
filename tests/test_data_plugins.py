@@ -376,7 +376,7 @@ class ShippedDataPluginTests(unittest.TestCase):
             for plugin_id, (manifest, files) in manifests.items():
                 with self.subTest(plugin=plugin_id):
                     self.assertEqual(manifest['apiVersion'], 1)
-                    self.assertEqual(manifest['version'], '1.0.1')
+                    self.assertEqual(manifest['version'], '1.0.2')
                     self.assertEqual(manifest['icon'], 'icon.png')
                     self.assertFalse({'entry', 'permissions', 'requirements'} & set(manifest))
                     raw = files[manifest['file']].read_bytes()
