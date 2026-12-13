@@ -109,7 +109,7 @@ Python 插件提交的是调度候选，不保证立即说话；主播的优先�
 构建器当前生成的静态根地址为：
 
 ```text
-https://raw.githubusercontent.com/cv-superding/DaFeiYu-Live-Plugin-market/main/catalog.json
+https://raw.githubusercontent.com/cv-superding/OpenLive-plugin-market/main/catalog.json
 ```
 
 这是分支静态文件地址，不是 Release API、自动更新服务或私有仓库认证接口。**仓库保持 Private 时，未经认证的 raw 读取可能返回 404/403；把内容合并到 `main` 不会使该地址自动公开可用。** 本次仍以本地源为使用路径。
