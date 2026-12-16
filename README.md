@@ -1,10 +1,22 @@
-# DaFeiYu-Live 插件市场
+# OpenLiveGo-plugin-market · 大肥鱼插件市场
 
-为 DaFeiYu-Live 桌面启动器提供游戏适配、直播互动、人设、主题与启动预设。当前源码共 **17 包、5 种类型**；市场仓库不是独立主播程序，请在配套主启动器中安装和管理插件。
+这里维护 [OpenLiveGo 直播助手](https://github.com/cv-superding/OpenLiveGo) 的 **17 个插件包**，包括 5 个直播互动插件、3 个游戏适配器、2 个人设包、4 个主题和 3 个启动预设。每个包都能在 [catalog.json](catalog.json) 中查到版本、ZIP 路径和 SHA256。
 
-**本仓库保持 Private。** 本次整理面向合并 `main`，合并分支不等于公开仓库，也不表示制品已上传或外部服务已验收。私有仓库优先使用本地市场目录，不在 README、catalog 或截图中嵌入访问 token。
+[插件清单](#插件清单) · [首次安装](#首次安装) · [插件开发指南](PLUGINS.md) · [主题与预设规范](DATA_PLUGIN_SCHEMA.md) · [验证与构建](#验证与构建)
 
-本文三张实操图来自**独立、隔离且无密钥的演示目录**，操作的是真实桌面启动器。设置中的 API 字段是未连接示例，未验证真实服务；市场图只展示本地源与卡片（移除两个游戏模组后的 17 个候选，全部未安装），主题图记录深色已应用并保存，预设图记录执行前确认框，随后取消、未执行。此次截图未启动真实 OBS、主播或游戏，也不代表真实直播、语音或外部服务端到端验收。
+## 先看你使用的启动器
+
+| 入口 | 如何使用插件 |
+|---|---|
+| **Go 桌面版** | 打开主程序的「插件市场」，选择内置项，依次点击「安装」和「启用」。无需下载本仓库。桌面版另有 [LiveGo 本机中转](https://github.com/cv-superding/OpenLiveGo/tree/main/plugins/go/livego)，共 18 个内置项。 |
+| **Go 网页控制室** | 在「工具与设置」中管理 17 个内置项。LiveGo 由桌面启动器管理。 |
+| **Python 版 DaFeiYu-Live** | 使用下方的本地市场步骤。启动器从 `catalog.json` 读取候选版本，校验并安装 `dist/` 中对应的 ZIP。 |
+
+Go 版的互动和游戏逻辑由 Go 实现，不会执行这里的 `plugin.py`。例如，Go 版 Minecraft 接收本机 HTTP JSON，市场里的 Python 适配器直接查询 Minecraft Java 服务端。下文的安装、更新、游戏协议和启动预设执行步骤均适用于 **Python 版**。
+
+**本仓库为私有仓库。** 有权限的用户可以运行 `git clone https://github.com/cv-superding/OpenLiveGo-plugin-market.git`，再在 Python 启动器的「插件市场 → 选择本地市场」中选中克隆目录。请保留 `catalog.json` 和 `dist/` 的相对位置。不要把访问令牌写入 URL、索引或截图。
+
+下方截图来自无密钥的 Python 启动器演示目录。市场图展示候选列表，主题图展示已保存的深色主题，预设图展示执行前的确认框。示例没有连接直播间、OBS 或游戏。
 
 ## 阅读导航
 
@@ -46,23 +58,23 @@ tests/                   市场侧离线测试
 
 | 类型 | 名称 / ID | 版本 | 用途与主要前提 |
 |---|---|---|---|
-| `game` | [欧洲卡车模拟 2](plugins/games/game-ets2/) · `game-ets2` | 1.0.1 | 读取外置 Funbit 遥测，校验游戏为 ETS2 |
-| `game` | [美国卡车模拟](plugins/games/game-ats/) · `game-ats` | 1.0.1 | 使用同一 Funbit API，校验游戏为 ATS |
-| `game` | [Minecraft Java 服务端状态](plugins/games/game-minecraft/) · `game-minecraft` | 1.0.1 | TCP SLP；UDP basic Query 默认关闭，不读玩家客户端 |
-| `python` | [整点报时](plugins/general/hourly-chime/) · `hourly-chime` | 1.0.3 | 整点提供一次报时候选；显式 `speak` 权限 |
-| `python` | [打卡回应](plugins/general/keyword-checkin/) · `keyword-checkin` | 1.0.3 | 观众冷却 60 秒、成功消息 ID 去重 300 秒 |
-| `python` | [开播轻问候](plugins/general/stream-welcome/) · `stream-welcome` | 1.0.1 | 开播 30 秒后短暂问候，每场至多成功一次 |
-| `python` | [弹幕互动里程碑](plugins/general/chat-milestones/) · `chat-milestones` | 1.0.1 | 统计本场弹幕阈值，去重限频，不统计消费 |
-| `python` | [直播休息提醒](plugins/general/break-reminder/) · `break-reminder` | 1.0.1 | 每持续直播 45 分钟提供喝水或活动提醒 |
-| `persona` | [深海深夜电台](plugins/personas/persona-deepsea/) · `persona-deepsea` | 1.0.2 | 将深夜电台语气追加到角色卡提示词 |
-| `persona` | [傲娇加强包](plugins/personas/persona-tsundere/) · `persona-tsundere` | 1.0.2 | 增强嘴硬与吐槽语气，不替换用户原角色卡 |
-| `theme` | [默认浅色](plugins/themes/theme-default/) · `theme-default` | 1.0.1 | 明亮背景与蓝色强调 |
-| `theme` | [深色](plugins/themes/theme-dark/) · `theme-dark` | 1.0.1 | 深灰背景与浅色文字 |
-| `theme` | [森林绿](plugins/themes/theme-forest/) · `theme-forest` | 1.0.1 | 浅绿背景与深绿强调 |
-| `theme` | [高对比度](plugins/themes/theme-high-contrast/) · `theme-high-contrast` | 1.0.1 | 清晰边界和高对比语义色 |
-| `startup` | [离线预览](plugins/startup/startup-preview/) · `startup-preview` | 1.0.1 | 预览模式主播 + 本机预览页，不打开 OBS |
-| `startup` | [开播与画面预览](plugins/startup/startup-live-preview/) · `startup-live-preview` | 1.0.1 | LIVE 主播 + OBS + 本机预览页；打开 OBS 不等于推流 |
-| `startup` | [电台模式](plugins/startup/startup-radio/) · `startup-radio` | 1.0.1 | LIVE 主播，不打开 OBS 或预览页，不替用户关闭游戏配置 |
+| `game` | [欧洲卡车模拟 2](plugins/games/game-ets2/) · `game-ets2` | 1.0.3 | 读取外置 Funbit 遥测，校验游戏为 ETS2 |
+| `game` | [美国卡车模拟](plugins/games/game-ats/) · `game-ats` | 1.0.3 | 使用同一 Funbit API，校验游戏为 ATS |
+| `game` | [Minecraft Java 服务端状态](plugins/games/game-minecraft/) · `game-minecraft` | 1.0.3 | TCP SLP；UDP basic Query 默认关闭，不读玩家客户端 |
+| `python` | [整点报时](plugins/general/hourly-chime/) · `hourly-chime` | 1.0.5 | 整点提供一次报时候选；显式 `speak` 权限 |
+| `python` | [打卡回应](plugins/general/keyword-checkin/) · `keyword-checkin` | 1.0.5 | 观众冷却 60 秒、成功消息 ID 去重 300 秒 |
+| `python` | [开播轻问候](plugins/general/stream-welcome/) · `stream-welcome` | 1.0.3 | 开播 30 秒后短暂问候，每场至多成功一次 |
+| `python` | [弹幕互动里程碑](plugins/general/chat-milestones/) · `chat-milestones` | 1.0.3 | 统计本场弹幕阈值，去重限频，不统计消费 |
+| `python` | [直播休息提醒](plugins/general/break-reminder/) · `break-reminder` | 1.0.3 | 每持续直播 45 分钟提供喝水或活动提醒 |
+| `persona` | [深海深夜电台](plugins/personas/persona-deepsea/) · `persona-deepsea` | 1.0.4 | 将深夜电台语气追加到角色卡提示词 |
+| `persona` | [傲娇加强包](plugins/personas/persona-tsundere/) · `persona-tsundere` | 1.0.4 | 增强嘴硬与吐槽语气，不替换用户原角色卡 |
+| `theme` | [默认浅色](plugins/themes/theme-default/) · `theme-default` | 1.0.2 | 明亮背景与蓝色强调 |
+| `theme` | [深色](plugins/themes/theme-dark/) · `theme-dark` | 1.0.2 | 深灰背景与浅色文字 |
+| `theme` | [森林绿](plugins/themes/theme-forest/) · `theme-forest` | 1.0.2 | 浅绿背景与深绿强调 |
+| `theme` | [高对比度](plugins/themes/theme-high-contrast/) · `theme-high-contrast` | 1.0.2 | 清晰边界和高对比语义色 |
+| `startup` | [离线预览](plugins/startup/startup-preview/) · `startup-preview` | 1.0.2 | 预览模式主播 + 本机预览页，不打开 OBS |
+| `startup` | [开播与画面预览](plugins/startup/startup-live-preview/) · `startup-live-preview` | 1.0.2 | LIVE 主播 + OBS + 本机预览页；打开 OBS 不等于推流 |
+| `startup` | [电台模式](plugins/startup/startup-radio/) · `startup-radio` | 1.0.2 | LIVE 主播，不打开 OBS 或预览页，不替用户关闭游戏配置 |
 
 Python 插件提交的是调度候选，不保证立即说话；主播的优先级、冷却、队列和语音状态仍然生效。打卡回应仅在 `ctx.offer()` 接受后记录冷却与去重，拒绝或异常后可重试，缓存只在内存中。
 
@@ -109,7 +121,7 @@ Python 插件提交的是调度候选，不保证立即说话；主播的优先�
 构建器当前生成的静态根地址为：
 
 ```text
-https://raw.githubusercontent.com/cv-superding/OpenLive-plugin-market/main/catalog.json
+https://raw.githubusercontent.com/cv-superding/OpenLiveGo-plugin-market/main/catalog.json
 ```
 
 这是分支静态文件地址，不是 Release API、自动更新服务或私有仓库认证接口。**仓库保持 Private 时，未经认证的 raw 读取可能返回 404/403；把内容合并到 `main` 不会使该地址自动公开可用。** 本次仍以本地源为使用路径。

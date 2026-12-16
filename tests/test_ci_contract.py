@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / '.github/workflows/check.yml'
 TRUCK_TEST = ROOT / 'tests/tests_game_ets2_ats.py'
 TYPES = ('python', 'game', 'persona', 'theme', 'startup')
-RAW = 'https://raw.githubusercontent.com/cv-superding/OpenLive-plugin-market/main/'
+RAW = 'https://raw.githubusercontent.com/cv-superding/OpenLiveGo-plugin-market/main/'
 
 
 def verifier():

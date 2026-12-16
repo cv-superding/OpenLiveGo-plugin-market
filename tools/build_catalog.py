@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_API_VERSION = 1
 MAX_CATALOG_BYTES = 2000000
 PERMISSIONS = frozenset({'speak', 'memory', 'status'})
-RAW = 'https://raw.githubusercontent.com/cv-superding/OpenLive-plugin-market/main'
+RAW = 'https://raw.githubusercontent.com/cv-superding/OpenLiveGo-plugin-market/main'
 SLUG = re.compile(r'[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z')
 SEMVER = re.compile(
     r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'

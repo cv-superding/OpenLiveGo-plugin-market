@@ -345,7 +345,7 @@ class BuildCatalogTests(unittest.TestCase):
         self.assertEqual(item['package'], 'dist/alpha/1.0.1/' + item['sha256'] + '.zip')
         self.assertEqual(item['readme'], '# Display metadata\n')
         self.assertEqual(item['download'], 'https://raw.githubusercontent.com/cv-superding/'
-                         'OpenLive-plugin-market/main/dist/alpha/1.0.1/' + item['sha256'] + '.zip')
+                         'OpenLiveGo-plugin-market/main/dist/alpha/1.0.1/' + item['sha256'] + '.zip')
 
     def test_referenced_excluded_file_is_rejected(self):
         (self.folder / 'probe_entry.py').write_text('pass', encoding='utf-8')
