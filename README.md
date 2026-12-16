@@ -58,8 +58,8 @@ tests/                   市场侧离线测试
 
 | 类型 | 名称 / ID | 版本 | 用途与主要前提 |
 |---|---|---|---|
-| `game` | [欧洲卡车模拟 2](plugins/games/game-ets2/) · `game-ets2` | 1.0.3 | 读取外置 Funbit 遥测，校验游戏为 ETS2 |
-| `game` | [美国卡车模拟](plugins/games/game-ats/) · `game-ats` | 1.0.3 | 使用同一 Funbit API，校验游戏为 ATS |
+| `game` | [欧洲卡车模拟 2](plugins/games/game-ets2/) · `game-ets2` | 1.0.5 | 读取外置 Funbit 遥测，校验游戏为 ETS2 |
+| `game` | [美国卡车模拟](plugins/games/game-ats/) · `game-ats` | 1.0.5 | 使用同一 Funbit API，校验游戏为 ATS |
 | `game` | [Minecraft Java 服务端状态](plugins/games/game-minecraft/) · `game-minecraft` | 1.0.3 | TCP SLP；UDP basic Query 默认关闭，不读玩家客户端 |
 | `python` | [整点报时](plugins/general/hourly-chime/) · `hourly-chime` | 1.0.5 | 整点提供一次报时候选；显式 `speak` 权限 |
 | `python` | [打卡回应](plugins/general/keyword-checkin/) · `keyword-checkin` | 1.0.5 | 观众冷却 60 秒、成功消息 ID 去重 300 秒 |
