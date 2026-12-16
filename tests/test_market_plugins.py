@@ -1,5 +1,6 @@
 """Market-only regression tests; all OS/process/config fixtures are isolated."""
 import importlib.util
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -123,6 +124,19 @@ class KeywordTests(unittest.TestCase):
             self.assertEqual(len(ctx.offers), 10)
             self.send(ctx, uid='0', mid='0')
             self.assertEqual(len(ctx.offers), 11)
+
+
+class MarketLicenseTests(unittest.TestCase):
+    def test_all_packages_declare_mit_and_ship_license(self):
+        root = Path(__file__).resolve().parents[1]
+        self.assertEqual((root / 'LICENSE').read_bytes()[:11], b'MIT License')
+        for path in sorted((root / 'plugins').glob('*/*/plugin.json')):
+            manifest = json.loads(path.read_text(encoding='utf-8'))
+            with self.subTest(plugin=manifest['id']):
+                self.assertEqual(manifest.get('license'), 'MIT')
+                license_file = path.parent / 'LICENSE'
+                self.assertTrue(license_file.is_file())
+                self.assertEqual(license_file.read_bytes()[:11], b'MIT License')
 
 
 if __name__ == '__main__':

@@ -25,7 +25,7 @@
 - 清单字段白名单为 `id/name/version/apiVersion/author/description/type/file/tags/homepage/repository/license/readmeFile/icon`（`icon` 可选）。
 - `entry`、`requirements`、`permissions`、`game`、命令、脚本、URL 动作以及其他未知字段均拒绝；即使这些禁止字段为空也不接受。
 - 发布成员仅允许 `plugin.json`、被 `file` 引用的载荷、`README.md`（或 `readmeFile` 引用的 Markdown）、`LICENSE`、`LICENSE.txt`、`LICENSE.md`；文件白名单还可包含已声明的包根 `icon.png`。除该图标外，其他 JSON、Python、JS、CSS、二进制或额外文件不会作为数据包发布。
-- 沿用 builder 的符号链接/junction、路径越界、重复 ID 和 Windows 不安全文件名检查；私有、生成和开发文件仍按既有规则排除。
+- 沿用 builder 的符号链接/junction、路径越界、重复 ID 和 Windows 不安全文件名检查；私密、生成和开发文件仍按既有规则排除。
 
 可选 `icon` 只能是字符串固定相对文件名 `"icon.png"`，引用随包 PNG 常规文件，不接受 URL、其他路径或符号链接/junction。文件须为有效 PNG，大小 ≤ **128 KiB（131,072 字节）**，尺寸 ≤ **512 × 512 像素**；相同协议适用于 `game` / `python` / `persona` / `theme` / `startup`，不放宽数据包的 `entry`、依赖或执行权限禁令。
 

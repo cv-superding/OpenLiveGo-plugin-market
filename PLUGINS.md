@@ -2,7 +2,7 @@
 
 插件市场在桌面启动器侧边栏的「插件市场」。本市场源码按类别放在 `plugins/`；主项目的内置源码在 `plugins/builtin/<id>/`，由实际目录对应的 `plugins/catalog.json` 索引。用户安装后的副本与启用状态由主项目管理，分别位于 `plugins/installed/` 和 `plugins/state.json`，不属于市场源码，也不进 git。
 
-私有仓库无需公开即可联调：在启动器高级区域选择包含 `catalog.json` 和相对 ZIP 包的本地目录，安装器按 `package` 与 `sha256` 校验后安装，不是手工把源码复制进 installed。新增源码不等于对应 catalog/ZIP 已发布；需要时显式构建到新的临时目录再选择该目录。发现候选、安装、启用、运行时加载是不同阶段，主播启动不会自动安装或启用插件。
+公开仓库或本地目录均可联调：在启动器高级区域选择包含 `catalog.json` 和相对 ZIP 包的本地目录，安装器按 `package` 与 `sha256` 校验后安装，不是手工把源码复制进 installed。新增源码不等于对应 catalog/ZIP 已发布；需要时显式构建到新的临时目录再选择该目录。发现候选、安装、启用、运行时加载是不同阶段，主播启动不会自动安装或启用插件。
 
 ## 当前源码分类
 
@@ -115,7 +115,7 @@ def on_speech(text, ctx): ...
 
 - ETS2/ATS：客户端读取外置 [Funbit/ets2-telemetry-server](https://github.com/Funbit/ets2-telemetry-server)，该外部服务为 [GNU GPL v3](https://github.com/Funbit/ets2-telemetry-server/blob/master/LICENSE)。插件不下载、安装或捆绑其服务端/遥测 DLL。两款游戏共用 `/api/ets2/telemetry` 路径，分别校验 ETS2/ATS 标志，不能猜造美卡专用接口。
 - Minecraft：面向 Java 服务端当前 SLP/basic Query；标准库实现，不隐式 pip 安装 `mcstatus`。参考库的 Apache-2.0 与本插件实现许可分开。不支持 Bedrock、1.7 前 legacy ping、TLS、代理和 SRV 自动发现；UDP Query 默认关闭，还需操作者在真实服务端手动开启并开放对应端口。MOTD 是不可信公告，不作为指令执行，不请求 full-stat 玩家名单。
-- 新增三个直播互动包和七个数据包各附 MIT LICENSE；其他包沿用各自清单/许可。能安装或发现不代表已发布、已连接或获得外部依赖的商业许可。
+- 全部 17 个插件包均附 MIT `LICENSE` 并在清单声明 `license: MIT`；其中互动包和数据包保留 `DaFeiYu-Live contributors` 的版权声明，其余包由 `cv-superding and OpenLiveGo contributors` 声明。能安装或发现不代表已发布、已连接或获得外部依赖的商业许可。
 
 ## 离线验证边界
 

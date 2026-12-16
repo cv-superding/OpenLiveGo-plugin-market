@@ -2,7 +2,7 @@
 
 这里维护 [OpenLiveGo 直播助手](https://github.com/cv-superding/OpenLiveGo) 的 **17 个插件包**，包括 5 个直播互动插件、3 个游戏适配器、2 个人设包、4 个主题和 3 个启动预设。每个包都能在 [catalog.json](catalog.json) 中查到版本、ZIP 路径和 SHA256。
 
-[插件清单](#插件清单) · [首次安装](#首次安装) · [插件开发指南](PLUGINS.md) · [主题与预设规范](DATA_PLUGIN_SCHEMA.md) · [验证与构建](#验证与构建)
+[插件清单](#插件清单) · [首次安装](#首次安装) · [插件开发指南](PLUGINS.md) · [主题与预设规范](DATA_PLUGIN_SCHEMA.md) · [验证与构建](#验证与构建) · [授权与来源](THIRD_PARTY_NOTICES.md)
 
 ## 先看你使用的启动器
 
@@ -14,7 +14,7 @@
 
 Go 版的互动和游戏逻辑由 Go 实现，不会执行这里的 `plugin.py`。例如，Go 版 Minecraft 接收本机 HTTP JSON，市场里的 Python 适配器直接查询 Minecraft Java 服务端。下文的安装、更新、游戏协议和启动预设执行步骤均适用于 **Python 版**。
 
-**本仓库为私有仓库。** 有权限的用户可以运行 `git clone https://github.com/cv-superding/OpenLiveGo-plugin-market.git`，再在 Python 启动器的「插件市场 → 选择本地市场」中选中克隆目录。请保留 `catalog.json` 和 `dist/` 的相对位置。不要把访问令牌写入 URL、索引或截图。
+本仓库采用 [MIT 许可证](LICENSE) 开源。运行 `git clone https://github.com/cv-superding/OpenLiveGo-plugin-market.git`，再在 Python 启动器的「插件市场 → 选择本地市场」中选中克隆目录。请保留 `catalog.json` 和 `dist/` 的相对位置。不要把访问令牌写入 URL、索引或截图。
 
 下方截图来自无密钥的 Python 启动器演示目录。市场图展示候选列表，主题图展示已保存的深色主题，预设图展示执行前的确认框。示例没有连接直播间、OBS 或游戏。
 
@@ -23,7 +23,7 @@ Go 版的互动和游戏逻辑由 Go 实现，不会执行这里的 `plugin.py`�
 - [插件清单](#插件清单)：17 包用途与当前源码版本。
 - [首次安装](#首次安装)：选择 catalog 所在目录、安装、启用。
 - [更新与日常管理](#更新与日常管理)：更新、回滚、停用、卸载。
-- [本地源与远程源](#本地源与远程源)：Private 与 `main` 静态地址的区别。
+- [本地源与远程源](#本地源与远程源)：本地目录与 `main` 静态地址的区别。
 - [主题与启动预设](#主题与启动预设)：配色应用与执行前确认。
 - [游戏接入与外部依赖](#游戏接入与外部依赖)：真实连接需要哪些组件。
 - [插件开发](#插件开发)：manifest、宿主原生入口与许可归属。
@@ -58,16 +58,16 @@ tests/                   市场侧离线测试
 
 | 类型 | 名称 / ID | 版本 | 用途与主要前提 |
 |---|---|---|---|
-| `game` | [欧洲卡车模拟 2](plugins/games/game-ets2/) · `game-ets2` | 1.0.5 | 读取外置 Funbit 遥测，校验游戏为 ETS2 |
-| `game` | [美国卡车模拟](plugins/games/game-ats/) · `game-ats` | 1.0.5 | 使用同一 Funbit API，校验游戏为 ATS |
-| `game` | [Minecraft Java 服务端状态](plugins/games/game-minecraft/) · `game-minecraft` | 1.0.3 | TCP SLP；UDP basic Query 默认关闭，不读玩家客户端 |
-| `python` | [整点报时](plugins/general/hourly-chime/) · `hourly-chime` | 1.0.5 | 整点提供一次报时候选；显式 `speak` 权限 |
-| `python` | [打卡回应](plugins/general/keyword-checkin/) · `keyword-checkin` | 1.0.5 | 观众冷却 60 秒、成功消息 ID 去重 300 秒 |
+| `game` | [欧洲卡车模拟 2](plugins/games/game-ets2/) · `game-ets2` | 1.0.6 | 读取外置 Funbit 遥测，校验游戏为 ETS2 |
+| `game` | [美国卡车模拟](plugins/games/game-ats/) · `game-ats` | 1.0.6 | 使用同一 Funbit API，校验游戏为 ATS |
+| `game` | [Minecraft Java 服务端状态](plugins/games/game-minecraft/) · `game-minecraft` | 1.0.4 | TCP SLP；UDP basic Query 默认关闭，不读玩家客户端 |
+| `python` | [整点报时](plugins/general/hourly-chime/) · `hourly-chime` | 1.0.6 | 整点提供一次报时候选；显式 `speak` 权限 |
+| `python` | [打卡回应](plugins/general/keyword-checkin/) · `keyword-checkin` | 1.0.6 | 观众冷却 60 秒、成功消息 ID 去重 300 秒 |
 | `python` | [开播轻问候](plugins/general/stream-welcome/) · `stream-welcome` | 1.0.3 | 开播 30 秒后短暂问候，每场至多成功一次 |
 | `python` | [弹幕互动里程碑](plugins/general/chat-milestones/) · `chat-milestones` | 1.0.3 | 统计本场弹幕阈值，去重限频，不统计消费 |
 | `python` | [直播休息提醒](plugins/general/break-reminder/) · `break-reminder` | 1.0.3 | 每持续直播 45 分钟提供喝水或活动提醒 |
-| `persona` | [深海深夜电台](plugins/personas/persona-deepsea/) · `persona-deepsea` | 1.0.4 | 将深夜电台语气追加到角色卡提示词 |
-| `persona` | [傲娇加强包](plugins/personas/persona-tsundere/) · `persona-tsundere` | 1.0.4 | 增强嘴硬与吐槽语气，不替换用户原角色卡 |
+| `persona` | [深海深夜电台](plugins/personas/persona-deepsea/) · `persona-deepsea` | 1.0.5 | 将深夜电台语气追加到角色卡提示词 |
+| `persona` | [傲娇加强包](plugins/personas/persona-tsundere/) · `persona-tsundere` | 1.0.5 | 增强嘴硬与吐槽语气，不替换用户原角色卡 |
 | `theme` | [默认浅色](plugins/themes/theme-default/) · `theme-default` | 1.0.2 | 明亮背景与蓝色强调 |
 | `theme` | [深色](plugins/themes/theme-dark/) · `theme-dark` | 1.0.2 | 深灰背景与浅色文字 |
 | `theme` | [森林绿](plugins/themes/theme-forest/) · `theme-forest` | 1.0.2 | 浅绿背景与深绿强调 |
@@ -81,7 +81,7 @@ Python 插件提交的是调度候选，不保证立即说话；主播的优先�
 ## 首次安装
 
 1. 准备支持当前插件契约的主启动器；先完成所需基础环境配置。旧启动器缺少主题或预设入口时，应先更新主程序，不靠修改 JSON 绕过兼容检查。
-2. 通过自己的 Git 客户端或 GitHub 登录取得私有仓库，或取得维护者提供的本地市场制品目录；保留 `catalog.json` 与 `dist/` 的相对位置。
+2. 克隆本仓库或取得维护者提供的本地市场制品目录；保留 `catalog.json` 与 `dist/` 的相对位置。
 3. 打开主启动器，进入侧边栏 **「插件市场」**，点击 **「选择本地市场」**。
 4. 在目录选择器中选中**直接包含 `catalog.json` 的目录**；不要选 `plugins/`、单包源码目录、`dist/` 或某个 ZIP，也不要在此输入 URL。
 5. 检查页面的当前来源、分类与候选版本，点卡片或「详情」阅读用途、来源和依赖，再点击 **「安装」** 并确认。
@@ -114,7 +114,7 @@ Python 插件提交的是调度候选，不保证立即说话；主播的优先�
 |---|---|---|
 | 入口 | 「选择本地市场」；变化后「重新读取本地源」 | 展开「高级：远程插件源与本地目录」，粘贴 catalog URL 后点「加载插件源」 |
 | 索引与包 | 本地 `catalog.json` + `package` 相对 ZIP + `sha256` | 下载 catalog，再按条目 `download` 取包并核验哈希 |
-| 私有仓库 | Git 客户端负责认证；启动器直接读取已有本地文件 | 启动器没有 GitHub 私有仓库登录流程，不继承浏览器或 Git 登录态 |
+| 公开仓库 | Git 客户端可匿名克隆；启动器直接读取已有本地文件 | 公开 `main` 的 raw 地址可直接读取；启动器仍校验 `sha256` 与清单 |
 | 更新方式 | 同步新 catalog 与全部引用 ZIP，再重新读取 | 维护者发布到 `main` 后重新加载；只合并源码不会自动生成 ZIP |
 | 恢复来源 | 高级区域点「恢复内置源」 | 同一按钮清除外部来源选择，不卸载已装插件 |
 
@@ -124,7 +124,7 @@ Python 插件提交的是调度候选，不保证立即说话；主播的优先�
 https://raw.githubusercontent.com/cv-superding/OpenLiveGo-plugin-market/main/catalog.json
 ```
 
-这是分支静态文件地址，不是 Release API、自动更新服务或私有仓库认证接口。**仓库保持 Private 时，未经认证的 raw 读取可能返回 404/403；把内容合并到 `main` 不会使该地址自动公开可用。** 本次仍以本地源为使用路径。
+这是分支静态文件地址，不是 Release API 或自动更新服务。仓库公开后，`main` 上的 `catalog.json` 及其引用 ZIP 可由原始 GitHub 地址读取；本地市场目录与远程源仍需分别核对版本和哈希。
 
 不要将 PAT、短期下载凭据、账号密码或带密钥查询串写入源地址、catalog、README、日志或截图，也不要把网页登录页面当作 JSON 源。宿主远程源接受 HTTPS 或受限的本机 HTTP；公网明文 HTTP 不是发布方式。
 
@@ -192,8 +192,7 @@ Python 包按需要显式声明 `permissions`，当前只接受不重复的 `spe
 
 ### 许可与来源归属
 
-- 三个新增互动包 `stream-welcome`、`chat-milestones`、`break-reminder` 与七个 theme/startup 数据包，各有 MIT 声明和随包 `LICENSE`；保留其作者及许可文件。
-- 其余七包当前没有在 manifest 声明 `license` 或附包内 LICENSE；不能把上面十包的 MIT 自动套用于全市场，也不在本次文档整理中重新授权。
+- 全部 17 个插件包均已在 `plugin.json` 声明 `license: MIT` 并随包提供 `LICENSE`；三个互动包和七个 theme/startup 数据包保留 `DaFeiYu-Live contributors` 的原有 MIT 版权声明，其余七包由 `cv-superding and OpenLiveGo contributors` 声明。
 - Funbit 外部 server 的 GPL-3.0 与本仓库客户端代码分开；外部服务的源码、二进制不因此进入市场包。
 - Minecraft 当前用标准库独立实现；mcstatus 的 Apache-2.0 是参考上游的许可，不是本插件新的许可声明；来源说明见各包 README。
 
@@ -214,7 +213,7 @@ python -I -B -m unittest discover -s tests -v
 
 `--check` 同时核对源码和已有发布历史；失败时先解决具体包的 manifest、payload 或同版本冲突，不应删除历史 ZIP 来让它通过。`-B` 避免新增字节码，`-I` 避免环境搜索路径污染。
 
-市场测试不要求自动克隆私有主仓库。要增加真实宿主类契约覆盖，可先将 `DAFEIYU_HOST_ROOT` 设为**包含 `host/` 的 `dafeiyu-vtuber` 目录**，将 `DAFEIYU_HOST_PLUGIN_DATA` 设为主仓库 `host/plugin_data.py` 文件；宿主相关依赖须在同一测试环境可导入。
+市场测试不要求自动克隆主仓库。要增加真实宿主类契约覆盖，可先将 `DAFEIYU_HOST_ROOT` 设为**包含 `host/` 的 `dafeiyu-vtuber` 目录**，将 `DAFEIYU_HOST_PLUGIN_DATA` 设为主仓库 `host/plugin_data.py` 文件；宿主相关依赖须在同一测试环境可导入。
 
 未提供宿主、缺可选依赖或操作系统不允许链接时，相应测试可能 skip；应记录具体原因，不能写成全部宿主集成已通过。ETS2/ATS 套件保留 `tests_game_ets2_ats.py` 文件名，默认 discover 也会收集；部分契约仅在主仓库执行。
 
@@ -267,7 +266,7 @@ PY
 
 维护者先审查源码、说明、测试与许可，再运行只读校验、离线测试及临时双构建；之后单独审核并决定是否生成正式 catalog/ZIP。发布提交必须同时包含所需新 ZIP 和匹配 catalog，保留旧 ZIP，不能只上传源码。
 
-合并 `main` 后仍保持 Private；本地用户同步完整市场目录再重新读取。README 图片只使用独立无密钥环境取得的真实主启动器截图；不得把界面展示写成真实开播、OBS 推流、语音播放或外部游戏服务已验收。
+合并 `main` 后，公开仓库的静态目录可供用户读取；本地用户同步完整市场目录再重新读取。README 图片只使用独立无密钥环境取得的真实主启动器截图；不得把界面展示写成真实开播、OBS 推流、语音播放或外部游戏服务已验收。
 
 ## 排错
 
@@ -275,7 +274,7 @@ PY
 |---|---|
 | 本地源没有插件/目录选择失败 | 选直接含 `catalog.json` 的目录；确认不是 URL、单包源码或 `dist/`，并保留相对 ZIP |
 | 源码有新包但市场仍是旧版 | 源码不等于制品；维护者先校验/升版/构建，用户再同步 catalog + ZIP 并重新读取 |
-| Private raw 地址 404/403 | 不嵌 token、不切公开；使用已认证取得的本地完整市场目录 |
+| 远程 raw 地址不可访问或哈希不一致 | 不嵌 token；核对仓库与分支地址，或使用完整的本地市场目录并重新校验 |
 | `sha256` 不一致或 ZIP 缺失 | 重新取得与 catalog 匹配的原始 ZIP；不跳过校验、不手改哈希迁就损坏包 |
 | `content changed; bump version` | 提升报错包版本并重做校验；保留旧 ZIP，检查是否意外改了包内 README 或换行 |
 | API 不兼容/JSON 校验失败 | 更新配套宿主或修正源码 schema 后正常升版；不要把整数 `1` 写成字符串/布尔值 |

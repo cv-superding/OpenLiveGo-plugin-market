@@ -21,7 +21,7 @@ jobs:
       - name: Validate sources without writing releases
         run: python -B tools/build_catalog.py --check
       # aiohttp is a test-only dependency for the offline HTTP/SSE adapter fixtures.
-      # Host integration is optional; CI never clones the private host repository.
+      # Host integration is optional; CI never clones the host repository.
       - name: Install offline adapter test dependency
         run: python -m pip install "aiohttp>=3.10,<4"
       - name: Run market tests (offline fixtures; optional host cases skip)
